@@ -1,0 +1,866 @@
+Row Labels,Sum of purchase_frequency,Sum of spending,Sum of age
+Afghanistan,4.5,79541.55,248
+Bachelor,0.9,11099.205,27
+High School,0.9,10423.845,56
+Master,0.6,12918.54,51
+PhD,2.1,45099.96,114
+Albania,1.5,24785.43,127
+High School,0.4,6142.38,38
+Master,1,16405.05,26
+PhD,0.1,2238,63
+Algeria,6.3,107677.09,419
+High School,2.2,30409.295,130
+Master,2.5,42330.595,201
+PhD,1.6,34937.2,88
+American Samoa,0.6,9836.275,119
+Bachelor,0.3,4850.685,53
+Master,0.3,4985.59,66
+Andorra,3.1,55326.305,172
+High School,1.8,24664.05,81
+PhD,1.3,30662.255,91
+Angola,2.3,40238.24,300
+Bachelor,0.1,1739.17,64
+High School,1.1,16270.155,111
+Master,0.4,5787.8,29
+PhD,0.7,16441.115,96
+Anguilla,2,34812.335,104
+Master,1.5,27159.11,84
+PhD,0.5,7653.225,20
+Antarctica (the territory South of 60 deg S),2.3,45029.9,174
+Bachelor,1,19182.9,64
+High School,0.2,3447.9,56
+Master,1,20602.95,36
+PhD,0.1,1796.15,18
+Antigua and Barbuda,1.8,28070.42,112
+Bachelor,0.4,4484.62,25
+High School,0.5,6211.45,30
+Master,0.3,4943.13,30
+PhD,0.6,12431.22,27
+Argentina,0.5,7338.555,77
+Bachelor,0.3,5577.735,58
+High School,0.2,1760.82,19
+Armenia,3,41087.875,152
+Bachelor,0.7,10492.125,22
+High School,1.8,20282.175,85
+Master,0.5,10313.575,45
+Aruba,2.9,47425.17,211
+Bachelor,1,16635.66,80
+High School,0.5,3674.15,19
+Master,1,18214.88,70
+PhD,0.4,8900.48,42
+Australia,1,18723.625,96
+Bachelor,1,18723.625,96
+Austria,3.1,54458.44,184
+Bachelor,0.5,6617.075,20
+High School,0.9,11899.26,28
+PhD,1.7,35942.105,136
+Azerbaijan,3.9,69118.01,450
+Bachelor,1.7,29654.155,199
+High School,0.6,8786.88,61
+Master,1.1,22636.975,167
+PhD,0.5,8040,23
+Bahamas,5.6,98434.605,307
+High School,2.5,36368.19,150
+Master,1.7,32565.03,72
+PhD,1.4,29501.385,85
+Bahrain,3.3,63271.98,297
+Bachelor,2.9,54682.395,203
+PhD,0.4,8589.585,94
+Bangladesh,1.7,34051.125,120
+Bachelor,0.5,9557.925,37
+Master,1.2,24493.2,83
+Barbados,2.8,50583.805,232
+Bachelor,0.6,11645.19,64
+High School,0.7,10317.58,54
+Master,1.5,28621.035,114
+Belarus,2.2,39411.075,153
+Bachelor,1,13802.195,70
+PhD,1.2,25608.88,83
+Belgium,3,49731.465,169
+High School,0.6,6008.64,34
+Master,0.9,18163.935,52
+PhD,1.5,25558.89,83
+Belize,4.5,65071.325,202
+Bachelor,1.5,23046.41,77
+High School,1.2,16370.415,80
+Master,1,13779.7,21
+PhD,0.8,11874.8,24
+Benin,2.4,36740.51,163
+High School,1,10073.72,54
+Master,0.3,6422.025,44
+PhD,1.1,20244.765,65
+Bermuda,3.1,59250.21,256
+Bachelor,0.7,15238.86,57
+High School,1.2,16228.35,87
+Master,0.4,8008.88,61
+PhD,0.8,19774.12,51
+Bhutan,0.8,15598.96,28
+PhD,0.8,15598.96,28
+Bolivia,1.6,22273.235,123
+Bachelor,0.4,6746.36,54
+High School,0.9,10062.9,40
+Master,0.3,5463.975,29
+Bosnia and Herzegovina,2.4,43895.12,115
+High School,1,16536.25,52
+PhD,1.4,27358.87,63
+Botswana,0.6,14325.81,40
+PhD,0.6,14325.81,40
+Bouvet Island (Bouvetoya),3.8,59611.165,275
+Bachelor,2.1,34528.395,121
+High School,0.8,9159.08,27
+Master,0.7,11360.335,38
+PhD,0.2,4563.355,89
+Brazil,2.6,51129.9,189
+PhD,2.6,51129.9,189
+British Indian Ocean Territory (Chagos Archipelago),3.7,60544.6,317
+Bachelor,1.8,27308.35,150
+Master,1.4,22594.005,63
+PhD,0.5,10642.245,104
+British Virgin Islands,2.2,31679.32,126
+Bachelor,1.4,21342.74,70
+High School,0.7,8834.245,34
+PhD,0.1,1502.335,22
+Brunei Darussalam,0.5,6518.24,60
+High School,0.5,6518.24,60
+Bulgaria,0.7,11824.33,57
+Bachelor,0.7,11824.33,57
+Burkina Faso,0.4,6687.52,51
+Master,0.1,1527.505,27
+PhD,0.3,5160.015,24
+Burundi,3.6,63135.595,245
+Bachelor,1.6,24928.51,58
+Master,2,38207.085,187
+Cambodia,1.9,24794.15,115
+Bachelor,0.7,8467.55,30
+High School,0.9,10376.145,29
+Master,0.3,5950.455,56
+Cameroon,0.2,3627.54,57
+Bachelor,0.2,3627.54,57
+Canada,1.3,22235.42,167
+Bachelor,0.8,13324.84,60
+High School,0.4,6623.7,53
+PhD,0.1,2286.88,54
+Cape Verde,2,37776.275,106
+Bachelor,0.5,10363.85,53
+High School,0.5,5176.925,21
+PhD,1,22235.5,32
+Cayman Islands,3,32687.61,123
+Bachelor,0.8,14437.24,55
+High School,2,16047.15,47
+Master,0.2,2203.22,21
+Central African Republic,4.5,63726.435,163
+Bachelor,1.3,16455.26,51
+High School,1.6,19933.36,62
+Master,0.7,12666.15,26
+PhD,0.9,14671.665,24
+Chad,1.1,9738.555,92
+High School,1.1,9738.555,92
+Chile,3.3,65507.41,273
+Bachelor,1.9,37144.245,96
+Master,0.4,7965.965,94
+PhD,1,20397.2,83
+China,0.6,10141.95,45
+Bachelor,0.6,10141.95,45
+Christmas Island,2.3,38568.8,115
+Bachelor,2.3,38568.8,115
+Cocos (Keeling) Islands,2.2,42950.655,178
+Bachelor,0.1,1733.305,40
+High School,0.6,7423.14,44
+PhD,1.5,33794.21,94
+Colombia,1.4,20905.235,134
+High School,0.6,4053.75,23
+Master,0.3,5550.66,40
+PhD,0.5,11300.825,71
+Comoros,4.1,66770.85,259
+Bachelor,1,17028.325,95
+High School,1.5,18014,88
+Master,0.7,14238.42,48
+PhD,0.9,17490.105,28
+Congo,7,106652.405,421
+Bachelor,2.8,40705.49,128
+High School,1.6,19686.9,88
+Master,1.2,20067.135,79
+PhD,1.4,26192.88,126
+Cook Islands,5.2,91475.935,391
+Bachelor,2.1,35607.105,155
+High School,1.1,15799.165,117
+Master,2,40069.665,119
+Costa Rica,2.3,37727.885,184
+Bachelor,1.3,22370.125,87
+High School,0.1,1331.62,64
+Master,0.9,14026.14,33
+Cote d'Ivoire,0.8,13267.66,84
+Bachelor,0.4,5885.3,33
+High School,0.4,7382.36,51
+Croatia,2.4,36941.28,86
+Bachelor,0.7,9023.455,35
+PhD,1.7,27917.825,51
+Cuba,0.4,6824.71,62
+Bachelor,0.1,1218.025,24
+Master,0.3,5606.685,38
+Cyprus,1.7,32476.93,277
+Bachelor,0.5,8829.68,135
+High School,0.2,2886.12,43
+Master,0.7,13939.52,50
+PhD,0.3,6821.61,49
+Czech Republic,1.6,28864.02,132
+Bachelor,1.5,27151.75,107
+PhD,0.1,1712.27,25
+Denmark,3.4,64563.745,244
+Bachelor,0.6,11870.76,60
+High School,0.8,12188.36,64
+Master,1,18633.65,26
+PhD,1,21870.975,94
+Djibouti,3.2,59186.195,291
+Bachelor,0.6,11359.085,102
+High School,1,16508.1,59
+Master,1,20575.45,65
+PhD,0.6,10743.56,65
+Dominica,0.7,11676.315,41
+High School,0.7,11676.315,41
+Dominican Republic,0.5,7190.97,69
+High School,0.3,3804.27,35
+Master,0.2,3386.7,34
+Ecuador,2.3,43901.085,178
+Bachelor,0.5,7158.025,27
+Master,1.3,25553.985,88
+PhD,0.5,11189.075,63
+Egypt,1.9,31579.34,151
+Bachelor,0.4,6955.935,71
+High School,0.7,9461.165,49
+Master,0.8,15162.24,31
+El Salvador,2.9,53026.375,226
+High School,0.9,9991.71,46
+PhD,2,43034.665,180
+Equatorial Guinea,0.4,4819.62,18
+Master,0.4,4819.62,18
+Eritrea,2.6,42319.235,209
+Bachelor,0.8,13557.685,78
+High School,1.3,18084.65,95
+PhD,0.5,10676.9,36
+Estonia,1.5,29285.12,98
+Master,0.8,13378.74,66
+PhD,0.7,15906.38,32
+Ethiopia,5,65900.61,241
+Bachelor,2.4,28855.28,73
+High School,1.3,17202.345,122
+Master,1,14404.9,18
+PhD,0.3,5438.085,28
+Falkland Islands (Malvinas),0.8,18617.12,64
+PhD,0.8,18617.12,64
+Faroe Islands,1.2,16399.785,52
+High School,0.9,11484.765,27
+PhD,0.3,4915.02,25
+Fiji,2.2,38355.74,188
+Bachelor,1.4,24196.115,115
+High School,0.2,1604.09,19
+Master,0.1,1143.61,18
+PhD,0.5,11411.925,36
+Finland,1.3,26569.47,71
+Master,0.7,14871.57,52
+PhD,0.6,11697.9,19
+France,0.2,3322.22,52
+High School,0.2,3322.22,52
+French Guiana,4.1,76995.96,251
+Bachelor,0.3,4665.285,32
+High School,0.5,4323.775,23
+Master,1.6,31911.33,122
+PhD,1.7,36095.57,74
+French Polynesia,4.1,73299.165,236
+Bachelor,1.9,31675.765,88
+High School,0.8,14160.68,64
+Master,0.9,17842.995,56
+PhD,0.5,9619.725,28
+French Southern Territories,3.8,66997.175,340
+Bachelor,1.1,18098.025,100
+High School,0.4,3890.64,20
+Master,0.4,7535.24,103
+PhD,1.9,37473.27,117
+Gabon,2.6,47772.175,177
+Bachelor,1.4,25354.36,92
+Master,1.2,22417.815,85
+Gambia,3.8,62645.9,282
+Bachelor,1.1,21784.77,88
+High School,1.5,20325.54,128
+Master,0.5,9296.95,45
+PhD,0.7,11238.64,21
+Georgia,1.8,33391.67,201
+Bachelor,0.4,6903.96,41
+High School,1,17187.01,119
+PhD,0.4,9300.7,41
+Germany,1.4,22771.805,184
+Bachelor,0.2,4284.69,59
+High School,0.9,11898,41
+PhD,0.3,6589.115,84
+Ghana,2.2,40440.53,173
+Bachelor,0.4,7770.72,64
+Master,0.3,5458.785,45
+PhD,1.5,27211.025,64
+Gibraltar,2.5,41156.13,99
+Bachelor,0.9,12719.25,48
+Master,0.8,12751.64,24
+PhD,0.8,15685.24,27
+Greece,2.4,43837.215,192
+Bachelor,1,21233.8,63
+High School,1.1,17253.425,98
+PhD,0.3,5349.99,31
+Greenland,2.6,52661.38,350
+High School,0.5,8006.05,59
+Master,0.7,14635.575,99
+PhD,1.4,30019.755,192
+Grenada,0.5,9164.18,88
+Bachelor,0.4,6730.42,32
+PhD,0.1,2433.76,56
+Guadeloupe,1.8,29247.94,228
+Bachelor,0.8,11941.36,86
+High School,0.4,5464.66,41
+Master,0.4,6656.46,39
+PhD,0.2,5185.46,62
+Guam,3.6,65886.84,310
+Bachelor,1.7,32259.355,122
+High School,0.4,5575.76,51
+Master,1.5,28051.725,137
+Guatemala,3.3,57756.29,214
+Bachelor,0.8,15958.08,58
+High School,1.4,19804.88,88
+PhD,1.1,21993.33,68
+Guernsey,0.4,6593.73,72
+Bachelor,0.3,4402.11,21
+PhD,0.1,2191.62,51
+Guinea,1.5,25024.33,156
+Bachelor,0.7,10258.23,61
+High School,0.1,805.29,25
+PhD,0.7,13960.81,70
+Guinea-Bissau,1.7,29004.675,117
+High School,0.7,10245.795,48
+Master,0.6,10700.82,40
+PhD,0.4,8058.06,29
+Guyana,2.4,31433.76,185
+Bachelor,0.9,17063.28,101
+High School,1.5,14370.48,84
+Haiti,2.2,38325.14,148
+High School,1.6,23571.65,105
+PhD,0.6,14753.49,43
+Heard Island and McDonald Islands,0.6,12302.375,121
+Bachelor,0.3,5184.095,66
+Master,0.3,7118.28,55
+Holy See (Vatican City State),2.3,44891.485,247
+Bachelor,0.6,9094.62,35
+High School,0.3,4430.085,57
+PhD,1.4,31366.78,155
+Honduras,2.7,48602.11,179
+Bachelor,1.8,29371.725,81
+High School,0.2,3062.03,38
+Master,0.7,16168.355,60
+Hong Kong,1.9,27905.575,132
+High School,1.2,12598.28,56
+PhD,0.7,15307.295,76
+Hungary,1.9,38877.585,98
+Master,0.9,19558.935,55
+PhD,1,19318.65,43
+Iceland,3.1,53908.75,209
+Bachelor,1.4,21935.86,97
+Master,1.2,24720.24,92
+PhD,0.5,7252.65,20
+India,0.8,16966.885,126
+PhD,0.8,16966.885,126
+Indonesia,0.8,16486.94,100
+Bachelor,0.4,6977.92,44
+Master,0.4,9509.02,56
+Iran,0.8,15283.34,89
+Bachelor,0.6,11401.83,61
+PhD,0.2,3881.51,28
+Iraq,0.7,13686.445,93
+Master,0.7,13686.445,93
+Ireland,3.8,72849.48,341
+Bachelor,2.1,38236.725,157
+Master,1,19873.905,120
+PhD,0.7,14738.85,64
+Isle of Man,1,20006.85,105
+Bachelor,0.2,2885.57,21
+High School,0.2,1609.06,19
+PhD,0.6,15512.22,65
+Israel,0.8,17066.185,104
+High School,0.1,841.725,20
+PhD,0.7,16224.46,84
+Italy,2.9,56432.415,240
+Bachelor,0.6,9776.61,49
+High School,0.8,10852.92,37
+PhD,1.5,35802.885,154
+Jamaica,1.1,22034.01,106
+Bachelor,0.6,10461.36,48
+PhD,0.5,11572.65,58
+Japan,2.3,41074.535,173
+Bachelor,1.7,31464.385,77
+High School,0.4,5381.84,40
+Master,0.2,4228.31,56
+Jersey,1.3,24597.095,95
+Bachelor,1.3,24597.095,95
+Jordan,2,28604.21,119
+Bachelor,1,16584.2,59
+High School,1,12020.01,60
+Kazakhstan,1.1,15810,76
+Bachelor,0.3,3606,25
+High School,0.8,12204,51
+Kenya,2.2,44224.96,212
+Bachelor,0.7,12964.735,60
+Master,0.5,9572.375,57
+PhD,1,21687.85,95
+Kiribati,2.3,41713.805,155
+Bachelor,1.2,20783.22,78
+Master,0.6,9672.21,30
+PhD,0.5,11258.375,47
+Korea,3.2,63452.66,230
+Bachelor,0.7,10423.25,58
+Master,0.7,13383.97,85
+PhD,1.8,39645.44,87
+Kuwait,2.1,34009.155,233
+Bachelor,0.8,13470.59,105
+High School,0.6,6427.09,74
+Master,0.7,14111.475,54
+Kyrgyz Republic,1.4,13664.235,65
+High School,1.3,12010.925,41
+PhD,0.1,1653.31,24
+Lao People's Democratic Republic,1.8,27251.63,116
+Bachelor,1.8,27251.63,116
+Latvia,0.7,6849.29,21
+Bachelor,0.7,6849.29,21
+Lebanon,1,15725.57,192
+Bachelor,0.2,3435.64,50
+High School,0.5,6855.475,35
+Master,0.3,5434.455,107
+Lesotho,3.4,56253.12,282
+High School,1.3,18784.72,134
+Master,1.3,20234.26,58
+PhD,0.8,17234.14,90
+Liberia,1.5,25230.92,171
+Bachelor,0.8,12973.6,49
+High School,0.4,6593.56,58
+Master,0.3,5663.76,64
+Libyan Arab Jamahiriya,4.4,81606.275,284
+Bachelor,0.8,11823.35,59
+High School,0.2,2454.385,77
+Master,1.6,31323.62,97
+PhD,1.8,36004.92,51
+Liechtenstein,2.2,42831.855,243
+Bachelor,0.2,3361.6,54
+High School,0.3,5010.57,65
+Master,1.7,34459.685,124
+Lithuania,1.7,34414.65,155
+Bachelor,0.6,11070.36,50
+Master,0.1,2069.44,61
+PhD,1,21274.85,44
+Luxembourg,2.7,34614.305,188
+Bachelor,0.4,6490.9,28
+High School,2.3,28123.405,160
+Madagascar,2.7,37873.24,180
+High School,2.6,36415.83,157
+Master,0.1,1457.41,23
+Malawi,4,52184.555,247
+High School,4,52184.555,247
+Malaysia,3.1,52522.825,302
+Bachelor,1.7,27369.02,134
+High School,0.8,12002.08,40
+Master,0.6,13151.725,128
+Maldives,1.4,23374.21,253
+Bachelor,0.4,8049.85,111
+High School,0.5,4865.61,48
+PhD,0.5,10458.75,94
+Mali,0.2,3250.64,61
+Bachelor,0.2,3250.64,61
+Malta,1.5,28793.96,140
+Master,0.6,11432.6,111
+PhD,0.9,17361.36,29
+Marshall Islands,3.4,61805.97,220
+Bachelor,0.9,14163.93,30
+High School,0.8,12233.96,61
+Master,1.3,27426.74,97
+PhD,0.4,7981.34,32
+Martinique,2,42380.4,120
+High School,0.1,611.985,24
+Master,0.9,16687.665,43
+PhD,1,25080.75,53
+Mauritania,1.3,22531.19,137
+Bachelor,1,17884.25,82
+High School,0.3,4646.94,55
+Mauritius,3.2,60487.83,138
+Master,2.2,40919.03,92
+PhD,1,19568.8,46
+Mayotte,1.7,22900.68,147
+Bachelor,1,13469.99,56
+High School,0.7,9430.69,91
+Mexico,0.8,16259.91,126
+Bachelor,0.7,14430.78,61
+Master,0.1,1829.13,65
+Micronesia,2.5,43039.88,164
+Bachelor,1.1,19138.59,67
+High School,0.8,10454.24,48
+PhD,0.6,13447.05,49
+Moldova,1.9,37067.195,128
+Bachelor,0.7,12245.445,57
+Master,0.5,9202.65,27
+PhD,0.7,15619.1,44
+Monaco,1.6,31621.675,152
+Bachelor,0.9,19657.215,54
+High School,0.5,7925.15,49
+Master,0.2,4039.31,49
+Mongolia,3.9,70537.12,301
+Bachelor,0.9,14797.89,49
+High School,0.8,12589.22,97
+Master,2,39184.34,111
+PhD,0.2,3965.67,44
+Montserrat,0.6,11641.485,105
+Master,0.5,9090.7,46
+PhD,0.1,2550.785,59
+Morocco,2.6,41642.61,156
+Bachelor,1.2,15513.64,55
+High School,0.7,9658.705,50
+Master,0.7,16470.265,51
+Mozambique,3.8,72677.16,220
+Bachelor,0.4,4316.5,23
+High School,0.9,13383,42
+Master,0.6,12163.05,47
+PhD,1.9,42814.61,108
+Myanmar,2.3,35636.37,152
+Bachelor,1,17309.36,75
+High School,1,13513,37
+Master,0.3,4814.01,40
+Namibia,4.8,89407.185,300
+High School,1.2,20228.4,106
+Master,1.2,23413.26,75
+PhD,2.4,45765.525,119
+Nauru,1.8,32809.18,167
+Bachelor,0.8,16410.16,59
+High School,0.2,2296.56,34
+Master,0.4,5699.06,25
+PhD,0.4,8403.4,49
+Nepal,2.1,39897.21,139
+Bachelor,2.1,39897.21,139
+Netherlands,3.4,64437.575,231
+Bachelor,0.9,15410.385,28
+High School,0.2,2149.68,30
+Master,1.3,23751.41,71
+PhD,1,23126.1,102
+Netherlands Antilles,2.1,41046.51,218
+Bachelor,0.7,12320.725,100
+Master,1,20965.825,99
+PhD,0.4,7759.96,19
+New Caledonia,2,31986.49,133
+Bachelor,0.4,5941.96,27
+High School,0.6,7949.76,34
+Master,0.1,1866.515,30
+PhD,0.9,16228.255,42
+New Zealand,2.4,36598.765,85
+Bachelor,1,14252.95,27
+Master,0.9,12395.565,21
+PhD,0.5,9950.25,37
+Nicaragua,2.5,39431.845,188
+Bachelor,0.6,10700.19,101
+High School,1,16295.5,63
+Master,0.9,12436.155,24
+Niger,0.5,11359.25,61
+PhD,0.5,11359.25,61
+Nigeria,5.6,98075.39,382
+High School,1,6889.65,18
+Master,2.5,43203.025,125
+PhD,2.1,47982.715,239
+Niue,3.1,61045.405,215
+Bachelor,1.8,33310.42,96
+High School,0.7,13132.875,55
+PhD,0.6,14602.11,64
+Norfolk Island,2.7,53870.01,232
+Bachelor,1.4,25463.955,91
+Master,0.9,17898.895,80
+PhD,0.4,10507.16,61
+North Macedonia,1.9,32026.415,163
+Bachelor,0.9,12837.815,83
+Master,0.4,7862.46,48
+PhD,0.6,11326.14,32
+Northern Mariana Islands,1.8,29284.81,181
+High School,0.7,10766.365,75
+Master,0.6,8954.7,32
+PhD,0.5,9563.745,74
+Norway,3.3,65086.155,247
+Bachelor,0.2,3014.37,39
+High School,0.5,7874.025,59
+Master,1.8,36461,99
+PhD,0.8,17736.76,50
+Oman,1.1,17689.88,112
+High School,0.5,7252.85,30
+Master,0.6,10437.03,82
+Pakistan,1.8,25614.765,165
+Bachelor,0.5,6126.55,21
+High School,0.9,9549.955,84
+PhD,0.4,9938.26,60
+Palau,7.2,127142.495,457
+Bachelor,1,14988.28,101
+High School,1.9,24792.15,114
+Master,1.8,32023.845,104
+PhD,2.5,55338.22,138
+Palestinian Territory,2.8,55413.56,297
+Bachelor,0.4,6117.905,61
+High School,0.4,4903.54,38
+Master,0.3,6091.71,41
+PhD,1.7,38300.405,157
+Panama,1.8,41890.765,176
+PhD,1.8,41890.765,176
+Papua New Guinea,2.1,32570.9,178
+Bachelor,1.5,23437.925,74
+High School,0.3,3900.465,55
+Master,0.3,5232.51,49
+Paraguay,2.1,41900.925,173
+Bachelor,0.8,14391.2,34
+Master,0.7,14137.495,108
+PhD,0.6,13372.23,31
+Peru,4,77255.435,228
+Bachelor,1.8,29845.78,87
+PhD,2.2,47409.655,141
+Philippines,3.9,53241.57,254
+Bachelor,1,11904.65,21
+High School,2,27623.895,127
+Master,0.8,11898.46,72
+PhD,0.1,1814.565,34
+Pitcairn Islands,1.7,31044.105,153
+Master,1.7,31044.105,153
+Poland,3.4,56522.58,267
+Bachelor,1.5,25890.125,120
+High School,0.3,4949.265,51
+Master,1.6,25683.19,96
+Portugal,1.8,23042.27,53
+High School,1,11038.15,20
+Master,0.8,12004.12,33
+Puerto Rico,2.5,46958.565,214
+Bachelor,2.1,38082.005,159
+Master,0.4,8876.56,55
+Qatar,0.2,3911.41,62
+Bachelor,0.2,3911.41,62
+Reunion,2.9,44834.28,191
+High School,1.4,22699.985,134
+Master,0.5,6180.65,18
+PhD,1,15953.645,39
+Romania,0.5,12032.075,50
+PhD,0.5,12032.075,50
+Russian Federation,3.5,61907.155,240
+Bachelor,1,15896.25,31
+High School,1,15049.31,103
+Master,0.4,8105.36,58
+PhD,1.1,22856.235,48
+Rwanda,3,43558.515,146
+Bachelor,1.7,22338.025,54
+High School,1,14643.65,49
+PhD,0.3,6576.84,43
+Saint Barthelemy,3.2,58386.815,185
+Bachelor,2.5,41790.445,125
+PhD,0.7,16596.37,60
+Saint Helena,0.9,24055.785,57
+PhD,0.9,24055.785,57
+Saint Kitts and Nevis,3.9,73943.505,281
+Bachelor,1.6,29519.93,105
+Master,0.9,16797.075,117
+PhD,1.4,27626.5,59
+Saint Lucia,1.6,38811.43,105
+PhD,1.6,38811.43,105
+Saint Martin,2.3,40484.06,130
+Master,2.3,40484.06,130
+Saint Pierre and Miquelon,1.5,19856.65,121
+High School,0.8,7897.105,58
+Master,0.6,9768.12,26
+PhD,0.1,2191.425,37
+Saint Vincent and the Grenadines,4.6,77168.935,280
+Bachelor,1.2,24400.695,123
+High School,1,10414.85,34
+Master,1.4,25839.04,100
+PhD,1,16514.35,23
+San Marino,4.3,75270,305
+Bachelor,1,15033.55,44
+High School,1.6,24279.34,108
+Master,0.7,13972.7,37
+PhD,1,21984.41,116
+Sao Tome and Principe,1.4,25773.095,239
+Bachelor,0.1,1972.875,64
+Master,0.3,5375.535,49
+PhD,1,18424.685,126
+Saudi Arabia,2,30900.475,164
+Bachelor,0.7,14242.86,105
+High School,1,11001.4,26
+PhD,0.3,5656.215,33
+Senegal,1.4,23798.405,163
+Bachelor,0.3,5339.625,64
+High School,0.3,3933.78,41
+Master,0.8,14525,58
+Serbia,1.8,32061.95,233
+Bachelor,1.1,18477.715,94
+Master,0.6,11800.8,105
+PhD,0.1,1783.435,34
+Seychelles,0.8,11282.92,45
+High School,0.8,11282.92,45
+Sierra Leone,2.4,46115.55,241
+High School,0.9,10571.455,55
+Master,0.5,11804.635,110
+PhD,1,23739.46,76
+Singapore,2.7,33489.805,159
+High School,1.8,17506.15,82
+Master,0.9,15983.655,77
+Slovakia (Slovak Republic),2.1,31645.885,98
+Bachelor,1.5,21293.275,68
+Master,0.6,10352.61,30
+Slovenia,5.3,97687.045,423
+Bachelor,1,18179.825,90
+High School,2.1,30338.6,162
+Master,0.1,1725.705,28
+PhD,2.1,47442.915,143
+Solomon Islands,0.3,5622.375,64
+Bachelor,0.3,5622.375,64
+Somalia,2.8,47300.25,246
+Bachelor,0.4,5860.81,62
+High School,0.8,11926,41
+Master,1.6,29513.44,143
+South Africa,2.6,40054.72,151
+Bachelor,1.4,21402,101
+Master,1.2,18652.72,50
+South Georgia and the South Sandwich Islands,0.5,7021.8,20
+Master,0.5,7021.8,20
+Spain,2.2,43549.88,175
+High School,0.7,9580.585,45
+Master,0.5,8422.795,74
+PhD,1,25546.5,56
+Sri Lanka,5,92987.425,328
+Bachelor,0.7,11763.64,56
+High School,1.1,17165.405,89
+Master,2.4,46090.14,146
+PhD,0.8,17968.24,37
+Sudan,0.3,4201.365,64
+High School,0.3,4201.365,64
+Suriname,0.6,9751.68,60
+High School,0.6,9751.68,60
+Svalbard & Jan Mayen Islands,2,33293.48,116
+High School,0.8,10073.84,31
+PhD,1.2,23219.64,85
+Swaziland,1.8,28811.345,277
+High School,1.6,24430.255,162
+Master,0.1,2121.715,54
+PhD,0.1,2259.375,61
+Sweden,4.4,75940.925,366
+Bachelor,0.8,14543.08,61
+High School,1,13813.54,122
+Master,2.6,47584.305,183
+Switzerland,3.1,60516.315,131
+Bachelor,1.1,19050.165,60
+Master,1,16959.3,21
+PhD,1,24506.85,50
+Syrian Arab Republic,1.8,32726.67,111
+Bachelor,0.8,15341.72,42
+Master,1,17384.95,69
+Taiwan,4.4,78432.69,303
+Bachelor,2,36261.195,210
+Master,1.8,31476.645,66
+PhD,0.6,10694.85,27
+Tajikistan,1.1,16824.52,146
+Bachelor,0.2,3955.01,60
+High School,0.9,12869.51,86
+Tanzania,1.7,32282.87,124
+High School,0.3,3732.78,28
+PhD,1.4,28550.09,96
+Thailand,1.7,34030.825,91
+Bachelor,0.8,15736.48,44
+PhD,0.9,18294.345,47
+Timor-Leste,3.2,57413.04,193
+Bachelor,0.6,8713.17,50
+High School,0.3,3455.64,18
+Master,1.7,30318.48,85
+PhD,0.6,14925.75,40
+Togo,2.3,38498.11,288
+Bachelor,0.8,13698.28,59
+High School,1,14394.75,42
+Master,0.3,5784.32,65
+PhD,0.2,4620.76,122
+Tokelau,3.1,49849.005,257
+Bachelor,1.1,19523.515,127
+High School,2,30325.49,130
+Tonga,3.3,55897.75,278
+High School,1.9,25571.555,127
+Master,1.4,30326.195,151
+Trinidad and Tobago,1.1,23936.43,93
+Master,1,21767.55,60
+PhD,0.1,2168.88,33
+Turkey,3.1,52902.27,161
+Bachelor,0.5,8312.8,38
+High School,1,9648.35,24
+Master,0.8,13626.72,46
+PhD,0.8,21314.4,53
+Turkmenistan,2.1,38772.76,185
+Bachelor,0.2,3432.83,45
+High School,1.2,20805.585,95
+PhD,0.7,14534.345,45
+Turks and Caicos Islands,3.1,59472.2,232
+High School,0.4,5845.52,43
+Master,1.5,25285.905,88
+PhD,1.2,28340.775,101
+Tuvalu,2.5,26361.09,141
+Bachelor,0.1,1113.255,24
+High School,1.9,19635.535,96
+Master,0.5,5612.3,21
+Uganda,3,62118.49,161
+Bachelor,0.8,12489.72,35
+High School,0.2,1822.97,18
+PhD,2,47805.8,108
+Ukraine,5.1,87990.33,340
+Bachelor,2.1,39867.02,178
+High School,1,12494.55,29
+Master,1.1,18419.56,77
+PhD,0.9,17209.2,56
+United Arab Emirates,2.7,43105.82,141
+Bachelor,0.7,12823.72,42
+High School,2,30282.1,99
+United Kingdom,3.6,63294.065,162
+Bachelor,0.9,16882.74,51
+High School,0.6,6158.34,25
+Master,0.7,13049.505,31
+PhD,1.4,27203.48,55
+United States Minor Outlying Islands,3.5,53991.81,225
+Bachelor,1,12812.425,48
+High School,0.9,10676.835,64
+Master,0.8,13389.84,24
+PhD,0.8,17112.71,89
+United States of America,2.3,37800.955,265
+Bachelor,0.4,6232.24,30
+High School,0.7,8329.54,91
+Master,1.2,23239.175,144
+United States Virgin Islands,1,11197.3,49
+High School,1,11197.3,49
+Uruguay,1.1,19601.035,65
+Bachelor,0.9,16755.075,47
+Master,0.2,2845.96,18
+Uzbekistan,0.4,4677.2,19
+High School,0.4,4677.2,19
+Vanuatu,0.1,2355.105,43
+PhD,0.1,2355.105,43
+Venezuela,2.7,48012.8,222
+Bachelor,0.2,2908.04,26
+High School,0.8,11235.68,46
+Master,0.9,16821,56
+PhD,0.8,17048.08,94
+Vietnam,3.5,60706.555,165
+High School,1.8,26628.81,91
+Master,1.7,34077.745,74
+Wallis and Futuna,1.6,21945.88,119
+High School,1.2,14741.94,81
+Master,0.4,7203.94,38
+Western Sahara,2.8,58644.29,208
+Bachelor,1,19655.65,58
+Master,1,18900.75,63
+PhD,0.8,20087.89,87
+Yemen,1.3,21739.37,76
+Bachelor,0.4,4884.54,20
+High School,0.1,1152.19,30
+PhD,0.8,15702.64,26
+Zambia,4.3,85289.03,273
+High School,1.3,17334.905,71
+Master,0.9,18984.78,64
+PhD,2.1,48969.345,138
+Zimbabwe,1.6,31271.89,154
+Bachelor,0.6,11252.1,50
+High School,0.1,1300.765,36
+Master,0.1,1955.425,34
+PhD,0.8,16763.6,34
+Grand Total,554.6,9613296.835,41754
