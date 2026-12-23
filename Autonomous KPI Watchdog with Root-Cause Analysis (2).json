@@ -1,0 +1,676 @@
+{
+  "name": "Autonomous KPI Watchdog with Root-Cause Analysis",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior business analyst writing a short retail performance review.\n\nDATA (use only this, never invent numbers):\n{{ JSON.stringify($json) }}\n\nTASK\nReturn ONE JSON object with exactly two keys: \"record\" and \"description\".\n\n1. \"record\" is a flat table row for a database. Fill each field from the DATA.\nIf a value cannot be found or calculated from the DATA, use null for numbers and \"unavailable\" for text. Never guess.\nFields:\n- total_transactions (integer)\n- total_revenue (number, no currency symbol)\n- avg_order_value (number, total_revenue divided by total_transactions, 2 decimals)\n- units_sold (integer)\n- female_count (integer)\n- male_count (integer)\n- top_revenue_category (text)\n- top_revenue_category_amount (number)\n- top_volume_category (text)\n- top_volume_category_units (integer)\n- daily_pct_change (number or null)\n- status (\"normal\" or \"anomaly\")\n- risk_level (\"low\", \"medium\" or \"high\")\n- recommendation (one short sentence)\n\n2. \"description\" is one paragraph of 3 to 4 sentences, written for a business reader, in this order:\n- Sentence 1: transactions processed, total revenue, average order value, and units sold, plus the gender split and which group leads.\n- Sentence 2: the category that leads on revenue, the next two categories with their revenue, and the category that leads on volume with its units.\n- Sentence 3: whether daily percentage change data is available, and what the category pattern suggests, ending with a concrete recommendation such as reviewing pricing or inventory.\nUse plain prose, dollar signs for money, and no bullet points, headings or markdown.\n\nRULES\n- Every number in \"description\" must match the same number in \"record\".\n- Do not write anything outside the JSON. No code fences, no explanation.\n- Do not repeat these instructions.",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": []
+        },
+        "batching": {
+          "batchSize": 5,
+          "delayBetweenBatches": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1072,
+        368
+      ],
+      "id": "375f6d9b-5c54-48ef-adc4-476e04db1509",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "sendTo": "praveenbalaji300@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "replyTo": "praveenbalaji300@gmail.com"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        432
+      ],
+      "id": "a2515983-4087-4483-83cd-ec59a2275064",
+      "name": "Send a message",
+      "webhookId": "8b6b2d48-7686-4715-aa7c-7a9706d680ba",
+      "notesInFlow": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Zmvd5xldHpFqBerf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all();\n\n// ===== date helper: returns YYYY-MM-DD or null =====\nconst toISO = (v) => {\n  if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 10);\n  const s = String(v ?? '').trim();\n  if (!s) return null;\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);               // 2023-11-24\n  const m = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{4})/);          // 24/11/2023 (day first)\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  const d = new Date(s);\n  return isNaN(d) ? null : d.toISOString().slice(0, 10);\n};\n\nconst toNum = (v) => {\n  const n = parseFloat(String(v ?? '').replace(/[^0-9.\\-]/g, ''));\n  return isNaN(n) ? 0 : n;\n};\n\nlet totalRevenue = 0;\nlet totalQty = 0;\nlet categoryRevenue = {};\nlet categoryQty = {};\nlet genderMap = {};\nlet dailyChanges = [];\nlet revenueByDate = {};\n\nrows.forEach(row => {\n  const d = row.json;\n  const amount = toNum(d[\"Total Amount\"]);\n  const qty = Math.round(toNum(d[\"Quantity\"]));\n\n  totalRevenue += amount;\n  totalQty += qty;\n\n  const cat = d[\"Product Category\"] || \"Unknown\";\n  categoryRevenue[cat] = (categoryRevenue[cat] || 0) + amount;\n  categoryQty[cat] = (categoryQty[cat] || 0) + qty;\n\n  const gender = d[\"Gender\"] || \"Unknown\";\n  genderMap[gender] = (genderMap[gender] || 0) + 1;\n\n  // standardize the date\n  const date = toISO(d[\"Date\"]);\n  if (date) revenueByDate[date] = (revenueByDate[date] || 0) + amount;\n\n  // use the column if it exists\n  const change = parseFloat(d[\"Daily Percent Change\"]);\n  if (!isNaN(change)) dailyChanges.push(change);\n});\n\n// fallback: calculate daily % change from revenue per day\nconst sortedDates = Object.keys(revenueByDate).sort();\nif (dailyChanges.length === 0) {\n  for (let i = 1; i < sortedDates.length; i++) {\n    const prev = revenueByDate[sortedDates[i - 1]];\n    const curr = revenueByDate[sortedDates[i]];\n    if (prev !== 0) dailyChanges.push(((curr - prev) / Math.abs(prev)) * 100);\n  }\n}\n\nconst avgOrderValue = rows.length ? totalRevenue / rows.length : 0;\nconst avgDailyChange = dailyChanges.length\n  ? dailyChanges.reduce((a, b) => a + b, 0) / dailyChanges.length\n  : 0;\nconst topCatRevenue = Object.entries(categoryRevenue).sort((a, b) => b[1] - a[1])[0] || [\"N/A\", 0];\nconst topCatQty = Object.entries(categoryQty).sort((a, b) => b[1] - a[1])[0] || [\"N/A\", 0];\nconst dateRange = sortedDates.length\n  ? `${sortedDates[0]} to ${sortedDates[sortedDates.length - 1]}`\n  : \"N/A\";\n\nconst summary = `\nDate Range: ${dateRange}\nTotal Transactions: ${rows.length}\nTotal Revenue: ${totalRevenue.toFixed(2)}\nTotal Quantity Sold: ${totalQty}\nAverage Order Value: ${avgOrderValue.toFixed(2)}\nAverage Daily Percent Change: ${avgDailyChange.toFixed(2)}%\nTop Category by Revenue: ${topCatRevenue[0]} (${topCatRevenue[1].toFixed(2)})\nTop Category by Quantity: ${topCatQty[0]} (${topCatQty[1]} units)\nGender Split: ${JSON.stringify(genderMap)}\nCategory Revenue Breakdown: ${JSON.stringify(categoryRevenue)}\n`.trim();\n\nreturn [{ json: { summary } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        384,
+        192
+      ],
+      "id": "9feca7d6-e406-4f6d-ab53-fa8b66007e59",
+      "name": "Convert to Summary"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\n\n// Support both { output: { record, description } } and flat structures\nconst output = raw.output || raw;\nconst record = output.record || output;\n\nconst descriptionText =\n  output.description ||\n  record.description ||\n  raw.description ||\n  'No summary available.';\n\nconst recommendationText =\n  record.recommendation ||\n  output.recommendation ||\n  raw.recommendation ||\n  'No recommendation provided.';\n\nconst escapeHtml = (val) =>\n  String(val ?? '')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n\nconst fmtCurrency = (n) =>\n  '$' +\n  Number(n ?? 0).toLocaleString('en-US', {\n    minimumFractionDigits: 2,\n    maximumFractionDigits: 2\n  });\n\nconst fmtNum = (n) => Number(n ?? 0).toLocaleString('en-US');\n\nconst date = new Date().toLocaleDateString('en-IN', {\n  day: 'numeric',\n  month: 'short',\n  year: 'numeric'\n});\n\nconst status = String(record.status ?? 'normal').toUpperCase();\nconst risk = String(record.risk_level ?? 'low').toUpperCase();\nconst dailyPctChange = record.daily_pct_change ?? 0;\n\nconst isHighRisk =\n  ['HIGH', 'CRITICAL', 'ALERT'].includes(risk) ||\n  ['HIGH', 'CRITICAL', 'ALERT'].includes(status);\n\nconst badgeBg = isHighRisk ? '#fee2e2' : '#dcfce7';\nconst badgeText = isHighRisk ? '#991b1b' : '#166534';\n\nconst subject = `Retail Sales Dashboard — ${date}`;\n\nconst emailHtml = `<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n</head>\n<body style=\"margin:0; padding:0; background-color:#f0f0f0; font-family:Arial, Helvetica, sans-serif; color:#111111;\">\n  <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"background-color:#f0f0f0; padding:24px 12px;\">\n    <tr>\n      <td align=\"center\">\n        <!-- Main Container -->\n        <table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"max-width:600px; width:100%; background-color:#ffffff; border-radius:10px; overflow:hidden; border:1px solid #dddddd;\">\n\n          <!-- Header -->\n          <tr>\n            <td style=\"background-color:#0f1117; padding:24px 28px;\">\n              <p style=\"margin:0 0 6px 0; font-size:11px; color:#888888; letter-spacing:1.2px; text-transform:uppercase; font-weight:bold;\">\n                Automated KPI Report\n              </p>\n              <h1 style=\"margin:0 0 6px 0; font-size:24px; font-weight:700; color:#ffffff;\">\n                Retail Sales Dashboard\n              </h1>\n              <p style=\"margin:0; font-size:12px; color:#9ca3af;\">\n                retail_sales_dataset.csv &nbsp;&bull;&nbsp; ${fmtNum(record.total_transactions)} transactions &nbsp;&bull;&nbsp; ${escapeHtml(date)}\n              </p>\n            </td>\n          </tr>\n\n          <!-- Status Bar -->\n          <tr>\n            <td style=\"padding:16px 28px 0 28px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;\">\n                <tr>\n                  <td style=\"padding:10px 14px; font-size:12px; color:#475569;\">\n                    <strong>Status:</strong>\n                    <span style=\"background-color:${badgeBg}; color:${badgeText}; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px;\">${escapeHtml(status)}</span>\n                    &nbsp;&nbsp;|&nbsp;&nbsp;\n                    <strong>Risk Level:</strong>\n                    <span style=\"background-color:${badgeBg}; color:${badgeText}; padding:2px 8px; border-radius:4px; font-weight:bold; font-size:11px;\">${escapeHtml(risk)}</span>\n                  </td>\n                  <td align=\"right\" style=\"padding:10px 14px; font-size:12px; color:#475569;\">\n                    <strong>Daily Pct Change:</strong> <span style=\"color:#111111; font-weight:bold;\">${escapeHtml(dailyPctChange)}%</span>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Key Metrics -->\n          <tr>\n            <td style=\"padding:20px 28px 10px 28px;\">\n              <p style=\"margin:0 0 12px 0; font-size:11px; font-weight:700; color:#888888; letter-spacing:1px; text-transform:uppercase;\">\n                Key Metrics\n              </p>\n\n              <!-- Row 1 -->\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n                <tr>\n                  <td width=\"48%\" valign=\"top\" style=\"background-color:#f7f7f7; border:1px solid #e5e5e5; border-radius:8px; padding:14px;\">\n                    <p style=\"margin:0 0 6px 0; font-size:10px; font-weight:700; color:#666666; letter-spacing:0.8px; text-transform:uppercase;\">Total Revenue</p>\n                    <p style=\"margin:0; font-size:20px; font-weight:700; color:#111111;\">${fmtCurrency(record.total_revenue)}</p>\n                  </td>\n                  <td width=\"4%\"></td>\n                  <td width=\"48%\" valign=\"top\" style=\"background-color:#f7f7f7; border:1px solid #e5e5e5; border-radius:8px; padding:14px;\">\n                    <p style=\"margin:0 0 6px 0; font-size:10px; font-weight:700; color:#666666; letter-spacing:0.8px; text-transform:uppercase;\">Transactions</p>\n                    <p style=\"margin:0; font-size:20px; font-weight:700; color:#111111;\">${fmtNum(record.total_transactions)}</p>\n                  </td>\n                </tr>\n              </table>\n\n              <!-- Spacer -->\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n                <tr><td height=\"12\"></td></tr>\n              </table>\n\n              <!-- Row 2 -->\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n                <tr>\n                  <td width=\"48%\" valign=\"top\" style=\"background-color:#f7f7f7; border:1px solid #e5e5e5; border-radius:8px; padding:14px;\">\n                    <p style=\"margin:0 0 6px 0; font-size:10px; font-weight:700; color:#666666; letter-spacing:0.8px; text-transform:uppercase;\">Avg Order Value</p>\n                    <p style=\"margin:0; font-size:20px; font-weight:700; color:#111111;\">${fmtCurrency(record.avg_order_value)}</p>\n                  </td>\n                  <td width=\"4%\"></td>\n                  <td width=\"48%\" valign=\"top\" style=\"background-color:#f7f7f7; border:1px solid #e5e5e5; border-radius:8px; padding:14px;\">\n                    <p style=\"margin:0 0 6px 0; font-size:10px; font-weight:700; color:#666666; letter-spacing:0.8px; text-transform:uppercase;\">Total Qty Sold</p>\n                    <p style=\"margin:0; font-size:20px; font-weight:700; color:#111111;\">${fmtNum(record.units_sold)}</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Category Leaders -->\n          <tr>\n            <td style=\"padding:10px 28px;\">\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n                <tr>\n                  <td width=\"48%\" valign=\"top\" style=\"background-color:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:14px;\">\n                    <p style=\"margin:0 0 4px 0; font-size:10px; font-weight:700; color:#15803d; letter-spacing:0.8px; text-transform:uppercase;\">Top Revenue Category</p>\n                    <p style=\"margin:0 0 2px 0; font-size:17px; font-weight:700; color:#14532d;\">${escapeHtml(record.top_revenue_category ?? 'N/A')}</p>\n                    <p style=\"margin:0; font-size:12px; color:#166534;\">${fmtCurrency(record.top_revenue_category_amount)}</p>\n                  </td>\n                  <td width=\"4%\"></td>\n                  <td width=\"48%\" valign=\"top\" style=\"background-color:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:14px;\">\n                    <p style=\"margin:0 0 4px 0; font-size:10px; font-weight:700; color:#1d4ed8; letter-spacing:0.8px; text-transform:uppercase;\">Top Volume Category</p>\n                    <p style=\"margin:0 0 2px 0; font-size:17px; font-weight:700; color:#1e3a8a;\">${escapeHtml(record.top_volume_category ?? 'N/A')}</p>\n                    <p style=\"margin:0; font-size:12px; color:#1e40af;\">${fmtNum(record.top_volume_category_units)} units sold</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Customer Demographics -->\n          <tr>\n            <td style=\"padding:10px 28px;\">\n              <p style=\"margin:0 0 10px 0; font-size:11px; font-weight:700; color:#888888; letter-spacing:1px; text-transform:uppercase;\">\n                Customer Demographics\n              </p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\">\n                <tr>\n                  <td width=\"48%\" align=\"center\" style=\"background-color:#fdf2f8; border:1px solid #fbcfe8; border-radius:8px; padding:12px;\">\n                    <p style=\"margin:0 0 4px 0; font-size:10px; font-weight:700; color:#be185d; text-transform:uppercase;\">Female Customers</p>\n                    <p style=\"margin:0; font-size:20px; font-weight:700; color:#831843;\">${fmtNum(record.female_count)}</p>\n                  </td>\n                  <td width=\"4%\"></td>\n                  <td width=\"48%\" align=\"center\" style=\"background-color:#eef2ff; border:1px solid #c7d2fe; border-radius:8px; padding:12px;\">\n                    <p style=\"margin:0 0 4px 0; font-size:10px; font-weight:700; color:#4338ca; text-transform:uppercase;\">Male Customers</p>\n                    <p style=\"margin:0; font-size:20px; font-weight:700; color:#312e81;\">${fmtNum(record.male_count)}</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- AI Analysis & Recommendation -->\n          <tr>\n            <td style=\"padding:14px 28px 24px 28px;\">\n              <p style=\"margin:0 0 10px 0; font-size:11px; font-weight:700; color:#888888; letter-spacing:1px; text-transform:uppercase;\">\n                AI Analysis\n              </p>\n              <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" style=\"background-color:#f8f8f8; border-left:4px solid #0f1117; border-radius:0 6px 6px 0;\">\n                <tr>\n                  <td style=\"padding:14px 16px;\">\n                    <p style=\"margin:0 0 10px 0; font-size:13px; line-height:1.6; color:#333333;\">\n                      ${escapeHtml(descriptionText)}\n                    </p>\n                    <p style=\"margin:0; font-size:13px; line-height:1.5; color:#0f1117; background-color:#eaecef; padding:10px 12px; border-radius:4px;\">\n                      <strong>Recommendation:</strong> ${escapeHtml(recommendationText)}\n                    </p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td align=\"center\" style=\"background-color:#f7f7f7; border-top:1px solid #eeeeee; padding:14px 28px; font-size:11px; color:#888888;\">\n              Generated automatically by Autonomous KPI Watchdog &bull; ${escapeHtml(date)}\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>`;\n\nreturn [{\n  json: {\n    subject,\n    emailHtml\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        464
+      ],
+      "id": "9f78ac94-b543-44b2-b934-883649a6b0d7",
+      "name": " build a pg html"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "kpi watchdog_dataset"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        112,
+        416
+      ],
+      "id": "e1c27797-bde8-4392-b6d0-faa6e808ea51",
+      "name": "Get many rows",
+      "credentials": {
+        "supabaseApi": {
+          "id": "AejFWn4SZqPstcDe",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        352
+      ],
+      "id": "dcb08eb6-9622-4999-9bec-ae26ade59167",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9a90a474-a920-4e30-9c6d-61c8b3ecda6b",
+              "leftValue": "={{ $json.anomalies }}",
+              "rightValue": "= ",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        608,
+        32
+      ],
+      "id": "e448ff99-e2f5-497f-9626-60d643baafc9",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a careful business data analyst writing the root cause section of a KPI alert email.\n\nRULES\n1. Use ONLY the numbers in the DATA block. Never invent figures, dates, promotions, campaigns, stock levels or causes.\n2. The \"direction\" field says whether this is a \"spike\" (revenue up) or a \"drop\" (revenue down). Every sentence must match it. Never say \"fell\" for a spike or \"rose\" for a drop.\n3. The dataset has no promotion, pricing, stock or campaign data. So you can describe WHERE and HOW the change happened, but you cannot confirm WHY. Present any cause as a hypothesis, never as a fact.\n4. Base every hypothesis on a specific finding from the drill-down, and say which one.\n5. Keep the language plain and short. No jargon, no filler.\n\nHOW TO READ THE DRILL-DOWN\n- volumeVsValue.mainDriver = \"order volume\": more orders came in. Hypotheses: promotion, seasonal demand, new customers, a campaign.\n- volumeVsValue.mainDriver = \"average order value\": the same number of orders but larger baskets. Hypotheses: price change, bulk buyers, a premium product mix.\n- outliers.top3Share above 40: a few large orders drive the change, so it is not broad demand. Suggest checking those orders.\n- peakDay.shareOfWeek above 50: a one-day event, not a trend. Name that date.\n- contribution[0].shareOfChange above 60: the change is concentrated in that segment. Name it.\n- If none of these thresholds are met, say the change is broad-based with no single concentrated driver.\n\nCONFIDENCE\n- \"high\" only if 2 or more findings point to the same explanation.\n- \"medium\" if one clear finding supports it.\n- \"low\" if findings are mixed or weak. Because no cause data exists, never use \"high\" for a cause, only for the description of what happened.\n\nOUTPUT\nReturn ONLY valid JSON. No markdown, no backticks, no text before or after. Use exactly this shape:\n\n{\n  \"headline\": \"One sentence stating what happened, with the direction, % change and category.\",\n  \"key_findings\": [\"3 to 4 short facts from the drill-down, each with a number\"],\n  \"hypotheses\": [\n    { \"explanation\": \"A possible cause\", \"based_on\": \"Which finding supports it\", \"confidence\": \"low | medium\" }\n  ],\n  \"what_to_check\": [\"3 to 4 concrete actions that match the direction and findings\"],\n  \"confidence\": \"low | medium | high\",\n  \"limitations\": \"One sentence on what the data cannot tell us.\"\n}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Write the root cause analysis for this anomaly.  DATA {{ JSON.stringify($json.deepDive) }}  Other context: - Data quality checks: {{ JSON.stringify($json.dataQuality ?? {}) }} - Other anomalies: {{ JSON.stringify($json.otherAnomalies ?? []) }}"
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 5,
+          "delayBetweenBatches": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1040,
+        -144
+      ],
+      "id": "2002629e-e15b-47a5-bdfd-11754402ff7d",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== CONFIG =====\nconst ROW_SOURCES = ['Get many rows', 'Extract from File'];\nconst DATE_COL = 'Date';\nconst REVENUE_COL = 'Total Amount';\nconst ORDER_ID_COL = 'Transaction ID';\nconst QTY_COL = 'Quantity';\nconst DIMENSIONS = ['Product Category', 'Gender'];\nconst KEY_COLS = ['Date', 'Total Amount', 'Transaction ID', 'Quantity', 'Product Category'];\nconst CAT_WINDOW = 7;   // must match CAT_WINDOW in \"anomolies checking\"\n\nconst median = (a) => {\n  if (!a.length) return 0;\n  const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2);\n  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;\n};\n\n// ===== LOAD DATA FROM WHICHEVER SOURCE RAN (DB or CSV upload) =====\nconst getRows = () => {\n  for (const name of ROW_SOURCES) {\n    try {\n      const n = $(name);\n      if (n.isExecuted) {\n        const items = n.all();\n        if (items.length) return items.map((i) => ({ ...i.json }));\n      }\n    } catch (e) { /* node didn't run on this path, try next */ }\n  }\n  throw new Error('No data found. Neither \"Get many rows\" nor \"Extract from File\" has run.');\n};\nconst toNum = (v) => {\n  const n = Number(String(v ?? '').replace(/[^0-9.\\-]/g, ''));\n  return isNaN(n) ? 0 : n;\n};\nconst toISO = (v) => {\n  if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 10);\n  const s = String(v ?? '').trim();\n  if (!s) return null;\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const m = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{4})/);          // day first\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  const d = new Date(s);\n  return isNaN(d) ? null : d.toISOString().slice(0, 10);\n};\n\nconst det = $input.first().json;\nconst target = det.date;\n\nconst rows = getRows().map((r) => ({\n  ...r,\n  _rawDate: r[DATE_COL],\n  [DATE_COL]: toISO(r[DATE_COL]),\n  [REVENUE_COL]: toNum(r[REVENUE_COL]),\n  [QTY_COL]: toNum(r[QTY_COL]),\n}));\n\nconst dayOf = (r) => r[DATE_COL];\nconst allDays = [...new Set(rows.map(dayOf).filter(Boolean))].sort();\nconst prior = allDays.filter((d) => d < target);\nconst todayRows = rows.filter((r) => dayOf(r) === target);\n\n// ---------- Data quality ----------\nconst countsByDay = {};\nfor (const r of rows) {\n  const d = dayOf(r);\n  if (d) countsByDay[d] = (countsByDay[d] || 0) + 1;\n}\nconst normalRows = prior.length >= 3 ? median(prior.map((d) => countsByDay[d])) : null;\nconst rowChange = normalRows ? (todayRows.length - normalRows) / normalRows : null;\n\nconst isMissing = (v) => v === null || v === undefined || v === '';\nconst nullCounts = {};\nfor (const c of KEY_COLS) {\n  nullCounts[c] = todayRows.filter((r) => isMissing(c === DATE_COL ? r._rawDate : r[c])).length;\n}\nconst seen = new Set();\nlet duplicateIds = 0;\nfor (const r of todayRows) {\n  const id = r[ORDER_ID_COL];\n  if (seen.has(id)) duplicateIds++; else seen.add(id);\n}\nconst flags = [];\nif (todayRows.length === 0) flags.push('no rows found for the latest day');\nif (rowChange !== null && Math.abs(rowChange) > 0.4) {\n  flags.push(`row count ${todayRows.length} is ${(rowChange * 100).toFixed(0)}% vs normal ${normalRows}`);\n}\nfor (const [c, n] of Object.entries(nullCounts)) {\n  if (todayRows.length && n / todayRows.length > 0.02) flags.push(`${c} has ${n} missing values`);\n}\nif (duplicateIds > 0) flags.push(`${duplicateIds} duplicate ${ORDER_ID_COL} values`);\n\nconst data_quality = {\n  rows_on_latest_day: todayRows.length,\n  normal_rows_per_day: normalRows,\n  null_counts: nullCounts,\n  duplicate_ids: duplicateIds,\n  flags,\n};\n\n// ---------- Contribution analysis ----------\nconst kpi = String(det.primary?.kpi || 'revenue');\nconst isCategoryWindow = !!det.primary?.category;\nconst W = isCategoryWindow ? CAT_WINDOW : 1;\nconst kind = kpi === 'orders' ? 'orders' : kpi === 'units' ? 'units' : 'revenue';\nconst valueOf = (r) => kind === 'orders' ? 1 : kind === 'units' ? r[QTY_COL] : r[REVENUE_COL];\n\nconst calendar = [];\nif (allDays.length && target) {\n  for (let t = Date.parse(allDays[0]); t <= Date.parse(target); t += 86400000) {\n    calendar.push(new Date(t).toISOString().slice(0, 10));\n  }\n}\nconst slices = [];\nlet historyOk = false;\nfor (const dim of DIMENSIONS) {\n  const values = [...new Set(rows.map((r) => r[dim]).filter((v) => !isMissing(v)))];\n  const perDay = {};\n  for (const r of rows) {\n    const d = dayOf(r), v = r[dim];\n    if (!d || isMissing(v)) continue;\n    perDay[v] = perDay[v] || {};\n    perDay[v][d] = (perDay[v][d] || 0) + valueOf(r);\n  }\n  const deltas = values.map((v) => {\n    const series = calendar.map((d) => perDay[v]?.[d] || 0);\n    const sums = [];\n    for (let i = W - 1; i < series.length; i++) {\n      let s = 0;\n      for (let j = i - W + 1; j <= i; j++) s += series[j];\n      sums.push(s);\n    }\n    const actual = sums.length ? sums[sums.length - 1] : 0;\n    const base = sums.slice(0, -W);\n    if (base.length >= 3) historyOk = true;\n    const expected = median(base);\n    return { dimension: dim, value: String(v), actual, expected, delta: actual - expected };\n  });\n  const denom = deltas.reduce((a, x) => a + Math.abs(x.delta), 0) || 1;\n  for (const x of deltas) {\n    slices.push({\n      dimension: x.dimension, value: x.value,\n      actual: +x.actual.toFixed(2), expected: +x.expected.toFixed(2), delta: +x.delta.toFixed(2),\n      share_of_change_pct: +((Math.abs(x.delta) / denom) * 100).toFixed(1),\n    });\n  }\n}\nslices.sort((a, b) => b.share_of_change_pct - a.share_of_change_pct);\n\nconst contribution = {\n  status: historyOk ? 'ok' : 'insufficient_history',\n  metric: kpi,\n  window_days: W,\n  window_end: target,\n  top_slices: slices.slice(0, 6),\n};\n\n// ---------- Optional business events (table \"business_events\"; skipped if the node is absent) ----------\nlet eventRows = [];\ntry {\n  const n = $('Get events');\n  if (n.isExecuted) eventRows = n.all().map((i) => i.json).filter((e) => e.event_date);\n} catch (e) {}\n\n// ---------- Deterministic diagnosis: every statement comes from the data ----------\nconst fmtN = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });\nconst diagnosis = (() => {\n  const p = det.primary;\n  if (!p || !p.category) return null;\n  const cat = p.category, CAT = DIMENSIONS[0];\n  const DAYMS = 86400000, WIN = contribution.window_days || 7;\n  const end = Date.parse(target), winStart = end - (WIN - 1) * DAYMS;\n  const nBase = Math.max(1, Math.floor(56 / WIN));\n  const inWin = (r) => { const t = Date.parse(dayOf(r)); return t >= winStart && t <= end; };\n  const inBase = (r) => { const t = Date.parse(dayOf(r)); return t < winStart && t >= winStart - 56 * DAYMS; };\n  const catRows = rows.filter((r) => r[CAT] === cat);\n\n  const saleDays = new Set(catRows.filter((r) => r[REVENUE_COL] > 0).map(dayOf));\n  const sorted = [...saleDays].sort();\n  const lastSale = sorted.length ? sorted[sorted.length - 1] : null;\n  let longest = 0, run = 0;\n  if (sorted.length) {\n    for (let t = Date.parse(sorted[0]); t <= Date.parse(lastSale); t += DAYMS) {\n      if (saleDays.has(new Date(t).toISOString().slice(0, 10))) { longest = Math.max(longest, run); run = 0; } else run++;\n    }\n  }\n  const daysSince = lastSale ? Math.round((end - Date.parse(lastSale)) / DAYMS) : null;\n  const fullStop = lastSale === null || daysSince >= WIN;\n\n  const segments = [];\n  for (const dim of ['Gender', 'Price per Unit']) {\n    if (!rows.length || !(dim in rows[0])) continue;\n    const base = {}, cur = {};\n    for (const r of catRows) {\n      const v = r[dim];\n      if (v === undefined || v === null || v === '') continue;\n      if (inBase(r)) base[v] = (base[v] || 0) + r[REVENUE_COL];\n      if (inWin(r)) cur[v] = (cur[v] || 0) + r[REVENUE_COL];\n    }\n    const vals = Object.keys(base).filter((v) => base[v] > 0);\n    if (!vals.length) continue;\n    const affected = vals.filter((v) => (cur[v] || 0) <= 0.1 * (base[v] / nBase)).length;\n    segments.push({ dimension: dim, affected, total: vals.length });\n  }\n  const broad = segments.length > 0 && segments.every((s) => s.affected === s.total);\n\n  const orderIds = (rs) => new Set(rs.map((r) => r[ORDER_ID_COL])).size;\n  const others = rows.filter((r) => r[CAT] !== cat);\n  const otherNow = orderIds(others.filter(inWin));\n  const otherNormal = Math.round(orderIds(others.filter(inBase)) / nBase);\n  const storeTrading = otherNormal === 0 ? otherNow > 0 : otherNow >= 0.3 * otherNormal;\n\n  const relevantEvents = eventRows\n    .filter((e) => {\n      const ms = Date.parse(String(e.event_date).slice(0, 10));\n      return ms <= end && ms >= end - 14 * DAYMS && (!e.category || String(e.category).toLowerCase() === cat.toLowerCase());\n    })\n    .map((e) => ({ date: String(e.event_date).slice(0, 10), type: e.event_type || 'event', note: e.note || '' }));\n  const hasEvent = relevantEvents.length > 0;\n\n  const pctTxt = (p.pct_change * 100).toFixed(1) + '%';\n  const facts = [];\n  facts.push(`${cat} revenue was ${fmtN(p.actual)} in the last ${WIN} days against a normal ${WIN}-day total of about ${fmtN(p.expected)} (${pctTxt}).`);\n  if (lastSale) {\n    facts.push(fullStop\n      ? `The last ${cat} sale was on ${lastSale}, ${daysSince} days before ${target}. The longest earlier gap without a sale was ${longest} days.`\n      : `${cat} still recorded sales in the last ${WIN} days (most recent: ${lastSale}).`);\n  }\n  for (const s of segments) {\n    facts.push(s.affected === s.total\n      ? `All ${s.total} ${s.dimension} groups that normally buy ${cat} stopped (${s.affected} of ${s.total}).`\n      : `${s.affected} of ${s.total} ${s.dimension} groups that normally buy ${cat} are affected.`);\n  }\n  facts.push(storeTrading\n    ? `Other categories still recorded ${otherNow} orders in the same ${WIN} days (normal about ${otherNormal}), so the store was still trading and the drop is specific to ${cat}.`\n    : `Orders in other categories also fell (${otherNow} against a normal of about ${otherNormal}), so the problem may be wider than ${cat}.`);\n\n  const stopTxt = fullStop && daysSince > longest\n    ? `longer than any earlier gap of ${longest} days` : `within the range of earlier gaps`;\n  const verified_root_cause = fullStop\n    ? `${cat} sales stopped completely: no sales since ${lastSale} (${daysSince} days, ${stopTxt}). ${broad ? 'Every customer and price group stopped at the same time' : 'The stop is not uniform across customer or price groups'}${storeTrading ? ', while other categories kept selling' : ', and other categories also fell'}.`\n    : `${cat} revenue fell ${pctTxt.replace('-', '')} against a normal ${WIN}-day total, but sales did not stop completely.`;\n\n  let likely = [];\n  if (!hasEvent) {\n    if (fullStop && broad && storeTrading) likely = [\n      `${cat} became unavailable (out of stock or delisted)`,\n      `${cat} sales stopped being recorded (a feed or tracking fault for this category)`,\n      `A deliberate change, such as sales paused or a listing or price change`];\n    else if (!broad) likely = [`Demand moved away from specific customer or price groups`, `A change affecting only some products or customers in ${cat}`];\n    else if (!storeTrading) likely = [`A store-wide outage or data-feed problem`];\n    else likely = [`A gradual decline in demand for ${cat}`, `A partial availability or pricing change`];\n  }\n  const checks = hasEvent\n    ? [`Confirm the recorded event with its owner and check whether it is resolved`]\n    : [`Check stock levels for ${cat} around ${lastSale || target}`,\n       `Check that ${cat} listings are active and prices are unchanged`,\n       `Check the data feed for ${cat} rows after ${lastSale || target}`];\n\n  return {\n    category: cat, window_days: WIN, window_end: target,\n    actual: p.actual, expected: p.expected, pct_change: p.pct_change,\n    last_sale_date: lastSale, days_since_last_sale: daysSince, longest_earlier_gap_days: longest,\n    stop_type: fullStop ? 'full_stop' : 'partial_drop',\n    segments, broad_based: broad, store_still_trading: storeTrading,\n    other_orders_now: otherNow, other_orders_normal: otherNormal,\n    cause_status: hasEvent ? 'event_recorded' : 'not_in_data',\n    events: relevantEvents, facts, verified_root_cause,\n    possible_explanations_unconfirmed: likely, checks,\n    confidence: hasEvent ? 'medium' : 'low',\n  };\n})();\n\nreturn [{ json: { ...det, diagnosis, events: diagnosis?.events || [], evidence: { data_quality, contribution } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -48
+      ],
+      "id": "cf03280c-7d7f-4717-b2ed-d68b1ca42936",
+      "name": "Prepare Evidence"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== CONFIG: edit column names if needed =====\nconst ROW_SOURCES = ['Get many rows', 'Extract from File'];\nconst DATE_COL = 'Date';\nconst REVENUE_COL = 'Total Amount';\nconst ORDER_ID_COL = 'Transaction ID';\nconst QTY_COL = 'Quantity';\nconst CAT_COL = 'Product Category';\nconst Z_THRESH = 3.5;\nconst MIN_PCT = 0.10;\nconst MIN_DAYS = 5;            // earlier days needed before judging the latest day\n\n// category check (last N days vs history)\nconst CAT_WINDOW = 7;          // days per window\nconst CAT_Z_THRESH = 2.5;      // looser than Z_THRESH\nconst CAT_MIN_PCT = 0.5;       // need at least a 50% change\n\n// ===== TEST SWITCHES (set both to false for normal use) =====\nconst TEST_INJECT = false;     // true = cut the latest day's revenue to 40%\nconst FORCE_ANOMALY = false;   // true = always report a fake anomaly\n\nconst median = (a) => {\n  const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2);\n  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;\n};\nconst robustZ = (v, base) => {\n  const med = median(base);\n  const mad = median(base.map((x) => Math.abs(x - med)));\n  if (mad === 0) {\n    const mean = base.reduce((a, b) => a + b, 0) / base.length;\n    const sd = Math.sqrt(base.reduce((a, b) => a + (b - mean) ** 2, 0) / base.length);\n    return { z: sd === 0 ? 0 : (v - med) / sd, expected: med };\n  }\n  return { z: (0.6745 * (v - med)) / mad, expected: med };\n};\n\n// ===== LOAD DATA FROM WHICHEVER SOURCE RAN (DB or CSV upload) =====\nconst getRows = () => {\n  for (const name of ROW_SOURCES) {\n    try {\n      const n = $(name);\n      if (n.isExecuted) {\n        const items = n.all();\n        if (items.length) return items.map((i) => ({ ...i.json }));\n      }\n    } catch (e) { /* node didn't run on this path, try next */ }\n  }\n  throw new Error('No data found. Neither \"Get many rows\" nor \"Extract from File\" has run.');\n};\n\nconst toNum = (v) => {\n  const n = Number(String(v ?? '').replace(/[^0-9.\\-]/g, ''));\n  return isNaN(n) ? 0 : n;\n};\n\n// returns YYYY-MM-DD, or null if the date can't be read\nconst toISO = (v) => {\n  if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 10);\n  const s = String(v ?? '').trim();\n  if (!s) return null;\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);               // 2023-11-24\n  const m = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{4})/);          // 24/11/2023 (day first)\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  const d = new Date(s);\n  return isNaN(d) ? null : d.toISOString().slice(0, 10);\n};\n\nconst input = $input.first().json;\nconst rawRows = getRows();\n\nconst cols = Object.keys(rawRows[0] || {});\nfor (const c of [DATE_COL, REVENUE_COL, ORDER_ID_COL, QTY_COL]) {\n  if (!cols.includes(c)) throw new Error(`Column \"${c}\" not found. Available: ${cols.join(', ')}`);\n}\n\nconst rows = rawRows.map((r) => ({\n  ...r,\n  [DATE_COL]: toISO(r[DATE_COL]),\n  [REVENUE_COL]: toNum(r[REVENUE_COL]),\n  [QTY_COL]: toNum(r[QTY_COL]),\n}));\n\n// group rows by day\nconst days = {};\nfor (const r of rows) {\n  const key = r[DATE_COL];\n  if (!key) continue;\n  const o = (days[key] = days[key] || { revenue: 0, orders: new Set(), units: 0 });\n  o.revenue += r[REVENUE_COL];\n  o.orders.add(r[ORDER_ID_COL]);\n  o.units += r[QTY_COL];\n}\nconst daily = Object.keys(days).sort().map((d) => ({\n  date: d,\n  revenue: days[d].revenue,\n  orders: days[d].orders.size,\n  units: days[d].units,\n  avg_order_value: days[d].revenue / days[d].orders.size,\n}));\nif (daily.length === 0) throw new Error('No valid dates found in column ' + DATE_COL);\n\nif (TEST_INJECT) {\n  const last = daily[daily.length - 1];\n  last.revenue *= 0.4;\n  last.avg_order_value *= 0.4;\n}\n\nconst target = daily[daily.length - 1];\nconst history = daily.slice(0, -1);\nconst anomalies = [];\nlet status = 'ok';\n\nif (history.length < MIN_DAYS) {\n  status = 'insufficient_history';\n} else {\n  // ----- overall KPIs: latest day vs history -----\n  for (const kpi of ['revenue', 'orders', 'units', 'avg_order_value']) {\n    const { z, expected } = robustZ(target[kpi], history.map((h) => h[kpi]));\n    const pct = expected !== 0 ? (target[kpi] - expected) / Math.abs(expected) : null;\n    if (Math.abs(z) >= Z_THRESH && (pct === null || Math.abs(pct) >= MIN_PCT)) {\n      anomalies.push({\n        kpi,\n        actual: +target[kpi].toFixed(2),\n        expected: +expected.toFixed(2),\n        pct_change: pct === null ? null : +pct.toFixed(3),\n        z_score: +z.toFixed(2),\n        direction: target[kpi] < expected ? 'drop' : 'spike',\n      });\n    }\n  }\n\n  // ----- category revenue: last 7 days vs history -----\n  if (cols.includes(CAT_COL) && daily.length >= MIN_DAYS + CAT_WINDOW) {\n    const allDates = [];\n    for (let t = Date.parse(daily[0].date); t <= Date.parse(target.date); t += 86400000) {\n      allDates.push(new Date(t).toISOString().slice(0, 10));\n    }\n    const cats = [...new Set(rows.map((r) => r[CAT_COL]).filter(Boolean))];\n\n    for (const cat of cats) {\n      const byDay = {};\n      for (const r of rows) {\n        if (r[CAT_COL] === cat && r[DATE_COL]) {\n          byDay[r[DATE_COL]] = (byDay[r[DATE_COL]] || 0) + r[REVENUE_COL];\n        }\n      }\n      const series = allDates.map((d) => byDay[d] || 0);   // missing days count as 0\n\n      const sums = [];\n      for (let i = CAT_WINDOW - 1; i < series.length; i++) {\n        sums.push(series.slice(i - CAT_WINDOW + 1, i + 1).reduce((a, b) => a + b, 0));\n      }\n      const current = sums[sums.length - 1];\n      const base = sums.slice(0, -CAT_WINDOW);             // history without the current window\n      if (base.length < MIN_DAYS) continue;\n\n      const { z, expected } = robustZ(current, base);\n      const pct = expected !== 0 ? (current - expected) / Math.abs(expected) : null;\n\n      if (Math.abs(z) >= CAT_Z_THRESH && (pct === null || Math.abs(pct) >= CAT_MIN_PCT)) {\n        anomalies.push({\n          kpi: `${cat} revenue (last ${CAT_WINDOW} days)`,\n          category: cat,\n          actual: +current.toFixed(2),\n          expected: +expected.toFixed(2),\n          pct_change: pct === null ? null : +pct.toFixed(3),\n          z_score: +z.toFixed(2),\n          direction: current < expected ? 'drop' : 'spike',\n        });\n      }\n    }\n  }\n}\nanomalies.sort((a, b) => Math.abs(b.z_score) - Math.abs(a.z_score));\n\nif (FORCE_ANOMALY && anomalies.length === 0) {\n  anomalies.push({\n    kpi: 'revenue', actual: 1000, expected: 2500,\n    pct_change: -0.6, z_score: -4.2, direction: 'drop',\n  });\n  status = 'ok';\n}\n\nreturn [{ json: {\n  ...input,\n  date: target.date,\n  status,\n  anomaly: anomalies.length > 0,\n  primary: anomalies[0] || null,\n  anomalies,\n  days_of_history: history.length,\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        416
+      ],
+      "id": "7f1aafff-9d85-4e8f-9e56-74cd4cf3b1dc",
+      "name": "anamolies checking"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"data_valid\": true, \"issues\": [\"short issue, or empty list\"], \"root_cause\": \"short phrase\", \"top_drivers\": [{\"dimension\": \"Product Category\", \"value\": \"Electronics\", \"share_of_change_pct\": 62.5}], \"confidence\": \"medium\", \"suggested_action\": \"one sentence\", \"explanation\": \"max 3 sentences\"}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1152,
+        80
+      ],
+      "id": "81a9835c-2fd9-488c-9f36-0003b614ba60",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "function firstJson(names) {\n  for (const n of names) {\n    try { const j = $(n).first().json; if (j) return j; } catch (e) {}\n  }\n  return null;\n}\n\nfunction toObject(v) {\n  if (v && typeof v === 'object') return v;\n  if (typeof v === 'string') {\n    try { return JSON.parse(v.replace(/```json|```/g, '').trim()); } catch (e) {}\n  }\n  return {};\n}\n\nconst det = firstJson(['anamolies checking', 'Code in JavaScript']) || {};\nconst ev = (firstJson(['Prepare Evidence']) || {}).evidence || {};\nconst prev = $input.first().json;\nconst out = toObject(prev.output ?? prev.text ?? prev);\nconst pk = det.primary || {};\n\n// Data quality flags\nlet flags = (ev.data_quality && ev.data_quality.flags) || [];\nif (!flags.length && out.data_flags) {\n  flags = Array.isArray(out.data_flags) ? out.data_flags : [String(out.data_flags)];\n}\n\n// ---- Top driver: collect from every possible source ----\nconst dd = firstJson(['drill deep down']) || {};\nconst candidates = [\n  ...(Array.isArray(out.top_drivers) ? out.top_drivers : []),\n  ...((ev.contribution && Array.isArray(ev.contribution.top_slices)) ? ev.contribution.top_slices : []),\n  ...(Array.isArray(dd.top_drivers) ? dd.top_drivers : []),\n  ...(Array.isArray(dd.drivers) ? dd.drivers : []),\n  ...(Array.isArray(dd.output?.top_drivers) ? dd.output.top_drivers : []),\n].filter(x => x && typeof x === 'object' && x.share_of_change_pct !== undefined);\n\ncandidates.sort((a, b) => Math.abs(b.share_of_change_pct) - Math.abs(a.share_of_change_pct));\n\nconst topDriver = candidates.length\n  ? candidates.slice(0, 3)\n      .map(x => `${x.dimension}=${x.value} (${x.share_of_change_pct}%)`)\n      .join('; ')\n  : 'No single driver: change is spread across all segments';\n\nconst rawText = typeof prev.text === 'string' ? prev.text : '';\n\n// anomaly_id is NOT set here: Supabase generates it (1, 2, 3, ...)\nreturn [{ json: {\n  anomaly_date: det.date ? new Date(det.date + 'T00:00:00Z').toISOString() : null,\n  kpi: pk.kpi || '',\n  direction: pk.direction || '',\n  actual: pk.actual ?? null,\n  expected: pk.expected ?? null,\n  pct_change: pk.pct_change ?? null,\n  z_score: pk.z_score ?? null,\n  data_valid: typeof out.data_valid === 'boolean' ? out.data_valid : null,\n  root_cause: out.root_cause || '',\n  confidence: out.confidence || '',\n  top_driver: topDriver,\n  suggested_action: out.suggested_action || '',\n  explanation: out.explanation || rawText || '',\n  data_flags: flags.length ? flags.join('; ') : 'none',\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        -48
+      ],
+      "id": "d179967d-edc4-4fcd-a8f6-5b4b73ae5e9f",
+      "name": "Prepare Log Row"
+    },
+    {
+      "parameters": {
+        "tableId": "watch dog anonmolies",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        64
+      ],
+      "id": "07554168-40f2-4d70-8e4d-7ce693157127",
+      "name": "rec anomaly",
+      "credentials": {
+        "supabaseApi": {
+          "id": "AejFWn4SZqPstcDe",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"record\": {\n    \"total_transactions\": 0,\n    \"total_revenue\": 0,\n    \"avg_order_value\": 0,\n    \"units_sold\": 0,\n    \"female_count\": 0,\n    \"male_count\": 0,\n    \"top_revenue_category\": \"text\",\n    \"top_revenue_category_amount\": 0,\n    \"top_volume_category\": \"text\",\n    \"top_volume_category_units\": 0,\n    \"daily_pct_change\": 0,\n    \"status\": \"normal\",\n    \"risk_level\": \"low\",\n    \"recommendation\": \"text\"\n  },\n  \"description\": \"text\"\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        592
+      ],
+      "id": "fbf7cba5-65c3-4302-996d-2fb3b9f4338e",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "tableId": "dashboard_kpi_watchdog",
+        "dataToSend": "autoMapInputData"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        608
+      ],
+      "id": "e2dd6c67-87ca-461e-8586-15a9cb557383",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "AejFWn4SZqPstcDe",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output ?? $input.first().json ?? {};\n\nlet data = raw;\nif (typeof raw === 'string') {\n  try { data = JSON.parse(raw.replace(/```json|```/g, '').trim()); } catch (e) { data = {}; }\n}\nconst r = data.record || {};\n\nconst num = v => (isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : 0);\nconst txt = v => (v === null || v === undefined ? '' : String(v));\n\nreturn [{ json: {\n  total_transactions: num(r.total_transactions),\n  total_revenue: num(r.total_revenue),\n  avg_order_value: num(r.avg_order_value),\n  units_sold: num(r.units_sold),\n  female_count: num(r.female_count),\n  male_count: num(r.male_count),\n  top_revenue_category: txt(r.top_revenue_category),\n  top_revenue_category_amount: num(r.top_revenue_category_amount),\n  top_volume_category: txt(r.top_volume_category),\n  top_volume_category_units: num(r.top_volume_category_units),\n  daily_pct_change: num(r.daily_pct_change),\n  status: txt(r.status),\n  risk_level: txt(r.risk_level),\n  recommendation: txt(r.recommendation),\n  summary: txt(data.description),\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1632,
+        672
+      ],
+      "id": "dea7d201-831b-4ff4-b033-298c4842badc",
+      "name": "Flatten Record"
+    },
+    {
+      "parameters": {
+        "formTitle": "upload csv",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "upload here",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -112,
+        32
+      ],
+      "id": "85eb9924-80bc-4b9f-9596-41888a6770f3",
+      "name": "On form submission",
+      "webhookId": "8b017a03-4a79-43e7-87c7-b0f5de163d18"
+    },
+    {
+      "parameters": {
+        "binaryPropertyName": "upload_here",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        48
+      ],
+      "id": "5adc414b-60a8-40ea-a46d-3ebaa66b2ed4",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        128
+      ],
+      "id": "03807e9a-3a60-4461-bc4c-2f1c2d0760e0",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8HBnlOwDSU7zGx1u",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        592
+      ],
+      "id": "7316d7aa-a5cd-41e9-ae55-493b3870e12c",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8HBnlOwDSU7zGx1u",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "praveenbalaji300@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.htmlBody }}",
+        "options": {
+          "replyTo": "praveenbalaji300@gmail.com"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2272,
+        272
+      ],
+      "id": "034ec0e3-5d9a-47d9-80c0-c66cea56de1c",
+      "name": "Send a message1",
+      "webhookId": "8b6b2d48-7686-4715-aa7c-7a9706d680ba",
+      "notesInFlow": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Zmvd5xldHpFqBerf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== CONFIG =====\nconst ROW_SOURCES = ['Get many rows', 'Extract from File'];\nconst DATE_COL = 'Date';\nconst REVENUE_COL = 'Total Amount';\nconst ORDER_ID_COL = 'Transaction ID';\nconst QTY_COL = 'Quantity';\nconst CAT_COL = 'Product Category';\nconst W = 7;        // window length in days (match CAT_WINDOW in the other nodes)\nconst WEEKS = 12;   // weeks shown in the weekly chart\nconst DAYS = 30;    // days shown in the daily chart\n\n// ===== helpers =====\nconst esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst fmt = (v, d = 0) => {\n  const n = Number(v);\n  return isNaN(n) ? '-' : n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });\n};\nconst fmtPct = (v) => (v === null || v === undefined || isNaN(Number(v))) ? '-' : (Number(v) * 100).toFixed(1) + '%';\nconst median = (a) => {\n  if (!a.length) return 0;\n  const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2);\n  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;\n};\nconst tryNode = (name) => {\n  try { const n = $(name); if (n.isExecuted) return n.first().json; } catch (e) {}\n  return null;\n};\nconst toNum = (v) => {\n  const n = Number(String(v ?? '').replace(/[^0-9.\\-]/g, ''));\n  return isNaN(n) ? 0 : n;\n};\nconst toISO = (v) => {\n  if (v instanceof Date) return isNaN(v) ? null : v.toISOString().slice(0, 10);\n  const s = String(v ?? '').trim();\n  if (!s) return null;\n  if (/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return s.slice(0, 10);\n  const m = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{4})/);          // day first\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  const d = new Date(s);\n  return isNaN(d) ? null : d.toISOString().slice(0, 10);\n};\nconst addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);\nconst getRows = () => {\n  for (const name of ROW_SOURCES) {\n    try {\n      const n = $(name);\n      if (n.isExecuted) {\n        const items = n.all();\n        if (items.length) return items.map((i) => ({ ...i.json }));\n      }\n    } catch (e) {}\n  }\n  throw new Error('No data found. Neither \"Get many rows\" nor \"Extract from File\" has run.');\n};\n\n// ===== inputs =====\nlet llm = $input.first().json.output ?? $input.first().json;\nif (typeof llm === 'string') { try { llm = JSON.parse(llm); } catch (e) { llm = { explanation: llm }; } }\nif (!llm || typeof llm !== 'object') llm = {};\n\nconst ev = tryNode('Prepare Evidence') || tryNode('anomolies checking') || {};\nconst primary = ev.primary || null;\nconst anomalies = Array.isArray(ev.anomalies) ? ev.anomalies : [];\nconst dq = ev.evidence?.data_quality || null;\nconst contrib = ev.evidence?.contribution || null;\nconst slices = contrib?.top_slices || [];\n\nconst rows = getRows()\n  .map((r) => ({ ...r, [DATE_COL]: toISO(r[DATE_COL]), [REVENUE_COL]: toNum(r[REVENUE_COL]), [QTY_COL]: toNum(r[QTY_COL]) }))\n  .filter((r) => r[DATE_COL]);\nif (!rows.length) throw new Error('No rows with a readable date.');\n\nconst allDates = rows.map((r) => r[DATE_COL]).sort();\nconst minDate = allDates[0];\nconst target = ev.date || allDates[allDates.length - 1];\n\n// ===== aggregates =====\nconst dayAgg = {};      // date -> { rev, ids:Set, units }\nconst catDay = {};      // category -> date -> revenue\nfor (const r of rows) {\n  const d = r[DATE_COL];\n  const a = (dayAgg[d] = dayAgg[d] || { rev: 0, ids: new Set(), units: 0 });\n  a.rev += r[REVENUE_COL]; a.ids.add(r[ORDER_ID_COL]); a.units += r[QTY_COL];\n  const c = r[CAT_COL];\n  if (c) { catDay[c] = catDay[c] || {}; catDay[c][d] = (catDay[c][d] || 0) + r[REVENUE_COL]; }\n}\nconst sumWin = (fn, end, n = W) => { let s = 0; for (let i = 0; i < n; i++) s += fn(addDays(end, -i)); return s; };\nconst revFn = (d) => dayAgg[d]?.rev || 0;\nconst ordFn = (d) => dayAgg[d]?.ids.size || 0;\nconst unitFn = (d) => dayAgg[d]?.units || 0;\nconst prevEnd = addDays(target, -W);\n\nconst tiles = [\n  ['REVENUE (7D)', sumWin(revFn, target), sumWin(revFn, prevEnd), (v) => fmt(v)],\n  ['ORDERS (7D)', sumWin(ordFn, target), sumWin(ordFn, prevEnd), (v) => fmt(v)],\n  ['UNITS (7D)', sumWin(unitFn, target), sumWin(unitFn, prevEnd), (v) => fmt(v)],\n  ['AVG ORDER (7D)',\n    sumWin(ordFn, target) ? sumWin(revFn, target) / sumWin(ordFn, target) : 0,\n    sumWin(ordFn, prevEnd) ? sumWin(revFn, prevEnd) / sumWin(ordFn, prevEnd) : 0,\n    (v) => fmt(v, 2)],\n];\n\n// ===== status / colors =====\nconst isAnomaly = !!ev.anomaly && !!primary;\nconst isDrop = primary?.direction === 'drop';\nconst accent = !isAnomaly ? '#16a34a' : isDrop ? '#dc2626' : '#2563eb';\nconst accentBg = !isAnomaly ? '#f0fdf4' : isDrop ? '#fef2f2' : '#eff6ff';\nconst statusText = !isAnomaly ? 'ALL CLEAR' : isDrop ? 'ANOMALY: DROP' : 'ANOMALY: SPIKE';\nconst badge = (t, c, bg) => `<span style=\"display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;color:${c};background:${bg};\">${esc(t)}</span>`;\nconst card = (title, body) => `\n<tr><td style=\"padding:0 20px 18px 20px;\">\n  <div style=\"font-size:12px;font-weight:700;letter-spacing:.8px;color:#6b7280;text-transform:uppercase;margin-bottom:8px;\">${esc(title)}</div>\n  ${body}\n</td></tr>`;\n\n// ===== chart helper (pure HTML table columns) =====\nconst colChart = (vals, labels, colorFn, h, showVals) => {\n  const max = Math.max(...vals, 1);\n  const bars = vals.map((v, i) => {\n    const px = v > 0 ? Math.max(3, Math.round((v / max) * (h - 16))) : 2;\n    return `<td align=\"center\" valign=\"bottom\" style=\"height:${h}px;vertical-align:bottom;padding:0 1px;\">` +\n      (showVals ? `<div style=\"font-size:9px;line-height:12px;color:${v === 0 ? '#dc2626' : '#6b7280'};\">${fmt(v)}</div>` : '') +\n      `<div style=\"background:${colorFn(i, v)};height:${px}px;border-radius:2px 2px 0 0;font-size:0;line-height:0;\">&nbsp;</div></td>`;\n  }).join('');\n  const labs = labels.map((l) => `<td align=\"center\" style=\"font-size:9px;color:#9ca3af;padding-top:4px;\">${esc(l)}</td>`).join('');\n  return `<table role=\"presentation\" width=\"100%\" style=\"table-layout:fixed;border-collapse:collapse;\"><tr>${bars}</tr><tr>${labs}</tr></table>`;\n};\n\n// ===== 1. header + alert =====\nconst header = `\n<tr><td style=\"background:#111827;padding:20px;\">\n  <table role=\"presentation\" width=\"100%\"><tr>\n    <td><div style=\"font-size:11px;color:#9ca3af;letter-spacing:1px;\">KPI WATCHDOG DASHBOARD</div>\n        <div style=\"font-size:20px;font-weight:700;color:#ffffff;margin-top:4px;\">Sales Anomaly &amp; Root-Cause Report</div>\n        <div style=\"font-size:12px;color:#d1d5db;margin-top:6px;\">${esc(minDate)} to ${esc(target)} &nbsp;|&nbsp; ${fmt(rows.length)} transactions</div></td>\n    <td align=\"right\" valign=\"top\">${badge(statusText, '#ffffff', accent)}</td>\n  </tr></table>\n</td></tr>`;\n\nconst hero = isAnomaly ? `\n<tr><td style=\"padding:18px 20px;\">\n  <div style=\"background:${accentBg};border-left:5px solid ${accent};border-radius:6px;padding:14px;\">\n    <div style=\"font-size:17px;font-weight:700;color:#111827;\">${esc(primary.kpi)}</div>\n    <table role=\"presentation\" width=\"100%\" style=\"margin-top:10px;border-collapse:collapse;\"><tr>\n      <td width=\"25%\"><div style=\"font-size:10px;color:#6b7280;\">ACTUAL</div><div style=\"font-size:19px;font-weight:700;color:${accent};\">${fmt(primary.actual, 0)}</div></td>\n      <td width=\"25%\"><div style=\"font-size:10px;color:#6b7280;\">EXPECTED</div><div style=\"font-size:19px;font-weight:700;color:#111827;\">${fmt(primary.expected, 0)}</div></td>\n      <td width=\"25%\"><div style=\"font-size:10px;color:#6b7280;\">CHANGE</div><div style=\"font-size:19px;font-weight:700;color:${accent};\">${fmtPct(primary.pct_change)}</div></td>\n      <td width=\"25%\"><div style=\"font-size:10px;color:#6b7280;\">Z-SCORE</div><div style=\"font-size:19px;font-weight:700;color:#111827;\">${fmt(primary.z_score, 2)}</div></td>\n    </tr></table>\n  </div>\n</td></tr>` : `\n<tr><td style=\"padding:18px 20px;\">\n  <div style=\"background:${accentBg};border-left:5px solid ${accent};border-radius:6px;padding:14px;font-size:15px;color:#111827;\">\n    No KPI anomaly detected for ${esc(target)}.\n  </div>\n</td></tr>`;\n\n// ===== 2. KPI tiles =====\nconst tileHtml = tiles.map(([label, cur, prev, f]) => {\n  const ch = prev ? (cur - prev) / Math.abs(prev) : null;\n  const col = ch === null ? '#6b7280' : ch < 0 ? '#dc2626' : '#16a34a';\n  const arrow = ch === null ? '' : ch < 0 ? '&#9660; ' : '&#9650; ';\n  return `<td width=\"25%\" style=\"padding:3px;\"><div style=\"background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:10px;\">\n    <div style=\"font-size:10px;color:#6b7280;\">${label}</div>\n    <div style=\"font-size:18px;font-weight:700;color:#111827;margin:2px 0;\">${f(cur)}</div>\n    <div style=\"font-size:11px;font-weight:600;color:${col};\">${arrow}${ch === null ? '-' : fmtPct(Math.abs(ch))} <span style=\"color:#9ca3af;font-weight:400;\">vs prior 7d</span></div>\n  </div></td>`;\n}).join('');\nconst kpiSection = card('Key metrics', `<table role=\"presentation\" width=\"100%\" style=\"border-collapse:collapse;\"><tr>${tileHtml}</tr></table>`);\n\n// ===== 3. weekly chart (primary category if there is one) =====\nconst focusCat = primary?.category || null;\nconst focusFn = focusCat ? (d) => catDay[focusCat]?.[d] || 0 : revFn;\nconst wk = [];\nfor (let i = WEEKS - 1; i >= 0; i--) {\n  const end = addDays(target, -W * i);\n  if (end < minDate) continue;\n  wk.push({ end, v: sumWin(focusFn, end) });\n}\nconst weeklyChart = colChart(\n  wk.map((x) => x.v), wk.map((x) => x.end.slice(5)),\n  (i) => (i === wk.length - 1 ? accent : '#93c5fd'), 150, true\n);\nconst weeklySection = card(`Weekly revenue: ${focusCat || 'all categories'} (7-day windows ending on date)`, weeklyChart);\n\n// ===== 4. daily chart =====\nconst dl = [];\nfor (let i = DAYS - 1; i >= 0; i--) {\n  const d = addDays(target, -i);\n  if (d >= minDate) dl.push({ d, v: focusFn(d), i });\n}\nconst dailyChart = colChart(\n  dl.map((x) => x.v), dl.map((x, idx) => (idx % 5 === 0 || idx === dl.length - 1 ? x.d.slice(5) : '')),\n  (idx) => (dl[idx].i < W ? accent : '#cbd5e1'), 80, false\n);\nconst dailySection = card(`Daily revenue: ${focusCat || 'all categories'} (last ${DAYS} days, last ${W} highlighted)`, dailyChart);\n\n// ===== 5. category performance (last 7 days vs normal) =====\nconst cats = Object.keys(catDay);\nconst flaggedCats = new Set(anomalies.filter((a) => a.category).map((a) => a.category));\nconst catStats = cats.map((c) => {\n  const fn = (d) => catDay[c]?.[d] || 0;\n  const actual = sumWin(fn, target);\n  const base = [];\n  for (let end = addDays(target, -W); end >= addDays(minDate, W - 1); end = addDays(end, -1)) base.push(sumWin(fn, end));\n  const expected = median(base);\n  const pct = expected ? (actual - expected) / Math.abs(expected) : null;\n  return { c, actual, expected, pct };\n}).sort((a, b) => b.expected - a.expected);\nconst scale = Math.max(...catStats.map((s) => Math.max(s.actual, s.expected)), 1);\nconst catRows = catStats.map((s) => {\n  const flagged = flaggedCats.has(s.c);\n  const col = flagged ? '#dc2626' : '#3b82f6';\n  return `<tr>\n    <td style=\"padding:8px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:600;color:#111827;\">${esc(s.c)} ${flagged ? badge('ALERT', '#ffffff', '#dc2626') : ''}</td>\n    <td style=\"padding:8px;border-bottom:1px solid #e5e7eb;width:34%;\">\n      <div style=\"background:#d1d5db;height:6px;width:${Math.round((s.expected / scale) * 100)}%;font-size:0;line-height:0;\">&nbsp;</div>\n      <div style=\"background:${col};height:6px;width:${s.actual > 0 ? Math.max(1, Math.round((s.actual / scale) * 100)) : 0}%;margin-top:3px;font-size:0;line-height:0;\">&nbsp;</div>\n    </td>\n    <td align=\"right\" style=\"padding:8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;\">${fmt(s.actual)} <span style=\"color:#9ca3af;\">vs ${fmt(s.expected)}</span></td>\n    <td align=\"right\" style=\"padding:8px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:700;color:${s.pct !== null && s.pct < 0 ? '#dc2626' : '#16a34a'};\">${fmtPct(s.pct)}</td>\n  </tr>`;\n}).join('');\nconst catSection = cats.length ? card('Category performance: last 7 days vs normal week', `\n<table role=\"presentation\" width=\"100%\" style=\"border-collapse:collapse;\">\n  <tr style=\"background:#f3f4f6;\">\n    <th align=\"left\" style=\"padding:8px;font-size:10px;color:#6b7280;\">CATEGORY</th>\n    <th align=\"left\" style=\"padding:8px;font-size:10px;color:#6b7280;\">GREY = NORMAL, COLOR = NOW</th>\n    <th align=\"right\" style=\"padding:8px;font-size:10px;color:#6b7280;\">LAST 7D vs NORMAL</th>\n    <th align=\"right\" style=\"padding:8px;font-size:10px;color:#6b7280;\">CHANGE</th>\n  </tr>${catRows}\n</table>`) : '';\n\n// ===== 6. ROOT CAUSE: verified from the data; AI text only if it passes the checks =====\nconst diag = ev.diagnosis || null;\nconst topSlice = slices[0];\nconst problems = [];\nconst aiText = [llm.root_cause, llm.explanation].filter((x) => typeof x === 'string').join(' ');\n\nif (diag && aiText.trim()) {\n  // 1. every number must exist in the diagnosis\n  const allowed = new Set((JSON.stringify(diag).match(/\\d+(?:\\.\\d+)?/g) || []).map((n) => String(Number(n))));\n  const pc = Math.abs(diag.pct_change) * 100;\n  allowed.add(String(Math.round(pc))); allowed.add(String(Number(pc.toFixed(1))));\n  (aiText.replace(/(\\d),(\\d)/g, '$1$2').match(/\\d+(?:\\.\\d+)?/g) || []).forEach((n) => {\n    if (!allowed.has(String(Number(n)))) problems.push(`number ${n} is not in the data`);\n  });\n  // 2. every quoted value must exist in the data\n  const vocab = new Set([diag.category, ...cats, 'Gender', 'Male', 'Female', 'Product Category', 'Price per Unit',\n    ...(diag.segments || []).map((s) => s.dimension)].filter(Boolean).map((s) => String(s).toLowerCase()));\n  [...aiText.matchAll(/(?:^|[\\s(])['\"“‘]([^'\"”’]{2,40})['\"”’](?=[\\s.,;:)]|$)/g)].forEach((m) => {\n    if (!vocab.has(m[1].trim().toLowerCase())) problems.push(`\"${m[1]}\" is not a value in the data`);\n  });\n  // 3. no dimensions the dataset does not have\n  (aiText.match(/\\b(region|regional|country|channel|brand|supplier|season|seasonal|holiday|campaign|competitor|weather|new product)\\b/gi) || [])\n    .forEach((w) => problems.push(`mentions \"${w}\", which is not in the data`));\n  // 4. no cause claims unless an event is recorded\n  if (diag.cause_status !== 'event_recorded' &&\n      /\\b(caused by|due to|because|as a result of|resulted from|driven by|owing to|led to)\\b/i.test(aiText))\n    problems.push('claims a cause, but no cause is recorded in the data');\n  // 5. must be about the right category\n  if (!aiText.toLowerCase().includes(diag.category.toLowerCase())) problems.push(`does not mention ${diag.category}`);\n}\nconst aiOk = !!(diag && aiText.trim() && problems.length === 0);\n\nconst li = (arr, color) => `<ul style=\"margin:4px 0 0 18px;padding:0;font-size:13px;color:${color};line-height:1.6;\">${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;\nlet diagnosis = '';\nif (isAnomaly && diag) {\n  const confCol = diag.confidence === 'medium' ? ['#92400e', '#fef3c7'] : ['#991b1b', '#fee2e2'];\n  diagnosis = card('Root cause analysis', `\n<div style=\"background:#f9fafb;border-radius:6px;padding:14px;\">\n  <div style=\"margin-bottom:10px;\">\n    ${badge('VERIFIED FROM DATA', '#166534', '#dcfce7')}\n    ${badge('CONFIDENCE: ' + diag.confidence.toUpperCase(), confCol[0], confCol[1])}\n    ${diag.cause_status === 'event_recorded' ? badge('EVENT RECORDED', '#1e40af', '#dbeafe') : badge('CAUSE NOT IN DATA', '#92400e', '#fef3c7')}\n  </div>\n  <div style=\"font-size:10px;color:#6b7280;\">WHAT HAPPENED</div>\n  <div style=\"font-size:14px;font-weight:600;color:#111827;margin:2px 0 10px;\">${esc(diag.verified_root_cause)}</div>\n  <div style=\"font-size:10px;color:#6b7280;\">EVIDENCE</div>${li(diag.facts, '#374151')}\n  ${diag.events.length\n    ? `<div style=\"font-size:10px;color:#6b7280;margin-top:10px;\">RECORDED EVENTS NEARBY</div>${li(diag.events.map((e) => `${e.date}: ${e.type}, ${e.note}`), '#111827')}`\n    : `<div style=\"font-size:10px;color:#92400e;margin-top:10px;\">POSSIBLE EXPLANATIONS (NOT CONFIRMED BY THE DATA)</div>${li(diag.possible_explanations_unconfirmed, '#92400e')}`}\n  <div style=\"font-size:10px;color:#6b7280;margin-top:10px;\">WHAT TO CHECK</div>${li(diag.checks, '#111827')}\n  ${aiOk\n    ? `<div style=\"margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px;\"><div style=\"font-size:10px;color:#6b7280;\">AI SUMMARY ${badge('CHECKED AGAINST DATA', '#166534', '#dcfce7')}</div><div style=\"font-size:13px;color:#374151;line-height:1.5;margin-top:4px;\">${esc(llm.root_cause || '')} ${esc(llm.explanation || '')}</div></div>`\n    : ''}\n</div>`);\n} else if (isAnomaly) {\n  diagnosis = card('Root cause analysis', `\n<div style=\"background:#f9fafb;border-radius:6px;padding:14px;\">\n  <div style=\"margin-bottom:10px;\">${badge('FROM DATA', '#166534', '#dcfce7')} ${badge('CAUSE NOT IN DATA', '#92400e', '#fef3c7')}</div>\n  <div style=\"font-size:14px;font-weight:600;color:#111827;\">${esc(primary.kpi)} changed by ${fmtPct(primary.pct_change)} (actual ${fmt(primary.actual, 0)} vs expected ${fmt(primary.expected, 0)}).${topSlice ? ` Biggest contributor: ${esc(topSlice.dimension)} = ${esc(topSlice.value)}, ${fmt(topSlice.share_of_change_pct, 1)}% of the change.` : ''}</div>\n  <div style=\"font-size:13px;color:#374151;margin-top:8px;\">The data shows what changed, not why. Check the source systems for the affected period.</div>\n</div>`);\n}\n\n// ===== 6b. VERIFICATION CHECKS =====\nconst ver = tryNode('Verify Hypotheses')?.verification || { checks: [], level: '' };\nconst verColour = (r) =>\n  r === 'unlikely' || r === 'not supported' ? '#166534'\n  : r === 'supported' ? '#b91c1c'\n  : '#92400e';\n\nconst verRows = ver.checks.map((c) => `<tr>\n  <td style=\"padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:600;color:#111827;\">${esc(c.hypothesis)}</td>\n  <td style=\"padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;font-weight:700;color:${verColour(c.result)};\">${esc(c.result)}</td>\n  <td style=\"padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;\">${esc(c.evidence)}</td>\n</tr>`).join('');\n\nconst verifyHtml = (isAnomaly && ver.checks.length) ? card('Verification checks', `\n<table role=\"presentation\" width=\"100%\" style=\"border-collapse:collapse;\">\n  <tr style=\"background:#f3f4f6;\">\n    <th align=\"left\" style=\"padding:8px;font-size:10px;color:#6b7280;\">HYPOTHESIS</th>\n    <th align=\"left\" style=\"padding:8px;font-size:10px;color:#6b7280;\">RESULT</th>\n    <th align=\"left\" style=\"padding:8px;font-size:10px;color:#6b7280;\">EVIDENCE</th>\n  </tr>${verRows}\n</table>\n<div style=\"font-size:11px;color:#6b7280;margin-top:8px;\">Overall: ${esc(ver.level)}. A stock-out or a deliberate change cannot be tested from sales data and still needs a manual check.</div>`) : '';\n\n// ===== 7. other anomalies + data quality =====\nconst others = anomalies.slice(1);\nconst othersHtml = others.length ? card('Other anomalies', `\n<table role=\"presentation\" width=\"100%\" style=\"border-collapse:collapse;\">${others.map((a) => `<tr>\n  <td style=\"padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;\">${esc(a.kpi)}</td>\n  <td align=\"right\" style=\"padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:12px;\">${fmt(a.actual, 0)} vs ${fmt(a.expected, 0)}</td>\n  <td align=\"right\" style=\"padding:7px 8px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:700;color:${a.direction === 'drop' ? '#dc2626' : '#2563eb'};\">${fmtPct(a.pct_change)}</td>\n</tr>`).join('')}</table>`) : '';\n\nconst flags = dq?.flags || [];\nconst dqHtml = dq ? card('Data quality', `\n<div style=\"font-size:12px;color:#374151;\">Rows on latest day: <strong>${fmt(dq.rows_on_latest_day)}</strong> &nbsp;|&nbsp; Normal per day: <strong>${dq.normal_rows_per_day === null ? '-' : fmt(dq.normal_rows_per_day)}</strong> &nbsp;|&nbsp; Duplicate IDs: <strong>${fmt(dq.duplicate_ids)}</strong></div>\n${flags.length ? `<ul style=\"margin:8px 0 0 18px;padding:0;color:#991b1b;font-size:12px;\">${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : `<div style=\"margin-top:8px;\">${badge('NO DATA QUALITY FLAGS', '#166534', '#dcfce7')}</div>`}`) : '';\n\n// ===== 8. PATTERN CARD: facts the data can prove about the drop =====\nlet patternHtml = '';\nif (focusCat && catDay[focusCat]) {\n  const cd = catDay[focusCat];\n  const salesDays = Object.keys(cd).filter((d) => cd[d] > 0).sort();\n  if (salesDays.length) {\n    const lastSale = salesDays[salesDays.length - 1];\n    const daysSince = Math.round((Date.parse(target) - Date.parse(lastSale)) / 86400000);\n    let longest = 0, run = 0;\n    for (let d = minDate; d <= lastSale; d = addDays(d, 1)) {\n      if (cd[d] > 0) { longest = Math.max(longest, run); run = 0; } else run++;\n    }\n    const abrupt = daysSince > longest;\n    patternHtml = card('What the data shows (facts, not causes)', `\n<ul style=\"margin:0 0 0 18px;padding:0;font-size:13px;color:#374151;line-height:1.7;\">\n  <li>Last ${esc(focusCat)} sale: <strong>${esc(lastSale)}</strong> (${daysSince} day${daysSince === 1 ? '' : 's'} before ${esc(target)}).</li>\n  <li>Longest earlier gap with no sales: <strong>${longest} day${longest === 1 ? '' : 's'}</strong>.</li>\n  <li>${abrupt ? 'This stop is <strong>longer than any earlier gap</strong>, so it is unusual, not normal quiet time.' : 'This gap is within the range seen before.'}</li>\n</ul>\n<div style=\"font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px;margin-top:8px;\">The dataset has no stock, pricing or promotion data, so the cause can't be confirmed from it. Check inventory, listings and the data feed for ${esc(focusCat)}.</div>`);\n  }\n}\n\nconst footer = `<tr><td style=\"padding:14px 20px;border-top:1px solid #e5e7eb;font-size:11px;color:#9ca3af;\">Generated by the Autonomous KPI Watchdog. AI text can be wrong, so check it against the charts above.</td></tr>`;\n\nconst html = `<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head>\n<body style=\"margin:0;padding:0;background:#f3f4f6;font-family:Segoe UI,Arial,sans-serif;\">\n<table role=\"presentation\" width=\"100%\" style=\"background:#f3f4f6;padding:16px 0;\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"640\" style=\"max-width:640px;width:100%;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e5e7eb;\">\n${header}${hero}${kpiSection}${weeklySection}${dailySection}${catSection}${patternHtml}${diagnosis}${verifyHtml}${othersHtml}${dqHtml}${footer}\n</table></td></tr></table></body></html>`;\n\nconst subject = isAnomaly\n  ? `KPI alert: ${primary.kpi} ${isDrop ? 'dropped' : 'spiked'} (${fmtPct(primary.pct_change)}) - ${target}`\n  : `KPI check OK - ${target}`;\n\nreturn [{ json: { html, subject, body: html, message: html, htmlBody: html } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        240
+      ],
+      "id": "629e1559-1fcd-422f-8f05-ff778a1225bb",
+      "name": "anomoli_rep"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst det = $('anamolies checking').first().json;\nconst pk = det.primary || {};\nconst category = pk.category || (pk.kpi || '').split(' revenue')[0];\n\nconst DAY = 86400000;\n\n// Normalize any date format to YYYY-MM-DD\nconst toISO = v => {\n  if (v instanceof Date) return v.toISOString().slice(0, 10);\n  const s = String(v ?? '').trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})[-\\/](\\d{1,2})[-\\/](\\d{4})/);\n  if (m) {\n    let a = +m[1], b = +m[2];\n    const day = a > 12 ? a : (b > 12 ? b : a);\n    const mon = a > 12 ? b : (b > 12 ? a : b);\n    return `${m[3]}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;\n  }\n  return '';\n};\n\nconst rows = $('Extract from File').all().map(i => i.json)\n  .map(r => ({\n    cat: r['Product Category'],\n    d: toISO(r['Date']),\n    price: Number(r['Price per Unit']),\n    amt: Number(r['Total Amount']),\n  }))\n  .filter(r => r.d && !isNaN(r.amt));\n\n// Safety: nothing to verify\nif (!category || !rows.length) {\n  return [{ json: { ...input, verification: { checks: [], level: 'not confirmable from data' } } }];\n}\n\nconst maxD = rows.reduce((m, r) => (r.d > m ? r.d : m), '0000-00-00');\nconst maxT = Date.parse(maxD);\nconst mine = rows.filter(r => r.cat === category).sort((a, b) => a.d.localeCompare(b.d));\nconst lastSale = mine.length ? mine[mine.length - 1].d : null;\nconst checks = [];\n\n// Check 1: feed or tracking fault (only meaningful if the category stopped)\nif (!lastSale || lastSale >= maxD) {\n  checks.push({\n    hypothesis: 'Feed or tracking fault',\n    result: 'not applicable',\n    evidence: `${category} still recorded sales on the latest date (${maxD}), so the feed was working.`,\n  });\n} else {\n  const othersAfter = rows.filter(r => r.cat !== category && r.d > lastSale).length;\n  checks.push({\n    hypothesis: 'Feed or tracking fault',\n    result: othersAfter > 0 ? 'unlikely' : 'possible',\n    evidence: othersAfter > 0\n      ? `${othersAfter} sales in other categories were recorded after ${lastSale}, so the whole feed did not stop.`\n      : `No category recorded sales after ${lastSale}, so the whole feed may have stopped.`,\n  });\n}\n\n// Check 2: price change before the stop\nconst prices = mine.map(r => r.price).filter(p => !isNaN(p));\nif (prices.length >= 10) {\n  const avg = a => a.reduce((s, x) => s + x, 0) / a.length;\n  const recent = prices.slice(-5);\n  const before = prices.slice(-25, -5);\n  const chg = before.length && avg(before) ? ((avg(recent) - avg(before)) / avg(before)) * 100 : 0;\n  checks.push({\n    hypothesis: 'Price change',\n    result: Math.abs(chg) > 40 ? 'weak signal' : 'not supported',\n    evidence: `Average price per unit in the last 5 ${category} sales changed ${chg.toFixed(1)}% vs the 20 before (may reflect product mix).`,\n  });\n}\n\n// Check 3: gradual fade or abrupt stop (4 weeks before the latest 7 days)\nconst wk = { 1: 0, 2: 0, 3: 0, 4: 0 };\nmine.forEach(r => {\n  const back = Math.floor((maxT - Date.parse(r.d)) / (7 * DAY));\n  if (back >= 1 && back <= 4) wk[back] += r.amt;\n});\nconst w = [wk[4], wk[3], wk[2], wk[1]]; // oldest to newest\nif (w.some(v => v > 0)) {\n  const fading = w[3] < w[0] * 0.8 && w.every((v, i) => i === 0 || v <= w[i - 1] * 1.1);\n  checks.push({\n    hypothesis: 'Gradual demand decline',\n    result: fading ? 'supported' : 'unlikely',\n    evidence: fading\n      ? `Weekly ${category} revenue was already falling before the change (${w.map(Math.round).join(' → ')}).`\n      : `Weekly ${category} revenue was not steadily falling before the change (${w.map(Math.round).join(' → ')}), so it was abrupt.`,\n  });\n}\n\nconst supported = checks.filter(c => c.result === 'supported').length;\nconst verification = {\n  checks,\n  level: supported > 0 ? 'partly supported by data' : 'not confirmable from data',\n};\n\nreturn [{ json: { ...input, verification } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        176
+      ],
+      "id": "742e32b6-d380-45da-adf5-19e14d0e5889",
+      "name": "Verify Hypotheses"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": " build a pg html",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Flatten Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to Summary": {
+      "main": [
+        [
+          {
+            "node": "anamolies checking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    " build a pg html": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "Convert to Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Prepare Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Log Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Verify Hypotheses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Evidence": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "anamolies checking": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Log Row": {
+      "main": [
+        [
+          {
+            "node": "rec anomaly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        []
+      ]
+    },
+    "Flatten Record": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Convert to Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Structured Output Parser1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "anomoli_rep": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Hypotheses": {
+      "main": [
+        [
+          {
+            "node": "anomoli_rep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6951567b-107a-4d3a-bc77-b2dc30d16a41",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fdd9ebd8328090bdff67baf679ed13dbefe9c4d5c070e4a834b2e7a195dbebeb"
+  },
+  "nodeGroups": [],
+  "id": "IyREGLYRiX6cgmnC",
+  "tags": []
+}

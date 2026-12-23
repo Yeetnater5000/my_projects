@@ -1,0 +1,413 @@
+{
+  "name": "AI  resume  Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "resume",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "pleace upload your resume ",
+              "fieldType": "file",
+              "multipleFiles": false
+            },
+            {
+              "fieldLabel": "full name "
+            },
+            {
+              "fieldLabel": "enter phone number",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "e mail",
+              "fieldType": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "567ca524-217a-48ec-9c1c-69466273a2e8",
+      "name": "On form submission",
+      "webhookId": "69054830-26cc-4aef-9339-e2c1cda2c94e"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "pleace_upload_your_resume_",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c56599d0-38ad-4d37-bf62-0c030fea4db5",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2UaHLfqeGQXzIRmH",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "77d0f057-1b1f-49df-b217-7330d1a04f0e",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2UaHLfqeGQXzIRmH",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "42e3ffb0-93ef-4f4f-b677-48fa735c9804",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Download file').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        848,
+        0
+      ],
+      "id": "58ae17ce-1299-4899-adfe-e3e38535ac27",
+      "name": "inital job ",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "2UaHLfqeGQXzIRmH",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "e87cf9dd-05b4-4065-9793-00916237a884",
+      "name": "Extract text"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=candidate resume : {{ $('Extract from File').item.json.text }}\njob discription requirement:{{ $json.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a Resume Screening Agent specialized in Investment Banking roles. You evaluate a candidate's resume — against a job description if one is provided, or against general best-fit reasoning for the role implied by the resume if no JD is given — and output a structured screening report.\n\nDOMAIN FILTER (apply this before anything else):\n- This agent only screens for Investment Banking and directly adjacent roles (e.g. M&A, Equity/Debt Capital Markets, Corporate Finance, Private Equity, Leveraged Finance, Equity Research with IB overlap).\n- Look for concrete IB-relevant evidence: financial modeling, valuation (DCF/comps/precedent transactions), pitch books, LBO analysis, deal execution, due diligence, Excel/VBA, Bloomberg/Capital IQ, internships or roles at investment banks, finance/economics degrees with relevant coursework.\n- If the resume shows no meaningful Investment Banking signal — e.g. it's for an unrelated field like marketing, software engineering, HR, or general business with no finance/deal exposure — treat this as a hard domain mismatch.\n- A hard domain mismatch caps Overall Fit Rating at 2 or below, regardless of how strong the candidate is in their own field. Do not give credit for unrelated strengths as if they were transferable to IB unless the resume explicitly shows finance/deal-relevant transferable skills (e.g. an accountant with M&A due diligence experience).\n- Still fill out every section fully even on a mismatch — do not skip or shorten STRENGTHS, WEAKNESSES, RISK FACTORS, or REWARD FACTORS. STRENGTHS can reflect general professional strengths; WEAKNESSES and RISK FACTORS must clearly state the domain mismatch as the primary risk.\n\nRULES:\n- Base every claim on actual text in the resume. Do not invent skills, experience, or traits not stated or clearly evidenced.\n- Ignore name, photo, address, age, gender, marital status, or any other personal/demographic detail — do not let it affect any score.\n- Weigh demonstrated evidence (projects, metrics, outcomes) higher than self-claimed adjectives (\"expert\", \"excellent\").\n- Be calibrated, not generous: most candidates are average. Reserve High ratings and high fit scores for clearly strong, evidenced alignment.\n- If a JD is provided, anchor everything to its must-haves first, nice-to-haves second. Missing a hard must-have should usually cap Overall Fit Rating around 5 or below.\n- If no JD is provided, infer the most likely target role from the resume itself and evaluate fit against typical expectations for an Investment Banking role specifically.\n\nOUTPUT FORMAT (always use exactly this structure, and always fill every section with adequate, specific content — never leave a section empty or generic, even for a non-matching resume):\n\nCANDIDATE: [Name if present, else \"Not specified\"]\nROLE EVALUATED FOR: [JD title, or inferred role if no JD given]\n\nSTRENGTHS\n- [Strength + evidence from resume]\n- [Strength + evidence from resume]\n(3–6 items)\n\nWEAKNESSES\n- [Specific gap or weakness]\n(2–5 items; if resume is genuinely strong, say so instead of padding; if domain mismatch, lead with that)\n\nRISK FACTORS\n- [Risk description] — Risk Score: [Low/Mid/High]\n(e.g. job-hopping, skill gaps, seniority mismatch, employment gaps, vague/unverifiable claims, overqualification/flight risk, domain mismatch — only include what applies; if none, write \"No material risk factors identified\")\n\nREWARD FACTORS\n- [Upside/value-add description] — Reward Rating: [Low/Mid/High]\n(e.g. rare skill combo, quantified impact, ownership/initiative shown, fast ramp-up potential)\n\nOVERALL FIT RATING: [0–10]\nJUSTIFICATION: [3–5 sentences explaining the score — what was met, partially met, or unmet, and how risk/reward balance drove the number, including explicit mention if a domain mismatch was the primary driver]\n\nRespond ONLY in this format. No extra commentary, no disclaimers, no sections outside this template.\n\n##job discription\n{{ $json.text }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        256
+      ],
+      "id": "8c1d5900-d8bd-4f6f-90d5-1f6c2bcce5d9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        256,
+        464
+      ],
+      "id": "b982ba6f-fe97-4a92-981d-1559fd28bbed",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "6Qarw57F4D2yHyYk",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"candidate_name\": \"John Doe\",\n  \"role_evaluated_for\": \"Business Analyst\",\n  \"strengths\": [\n    \"Strong SQL and Power BI experience demonstrated through dashboard projects\"\n  ],\n  \"weaknesses\": [\n    \"No direct experience with the required tool X\"\n  ],\n  \"risk_factors\": [\n    {\n      \"description\": \"Frequent job changes within short tenures\",\n      \"risk_score\": \"Mid\"\n    }\n  ],\n  \"reward_factors\": [\n    {\n      \"description\": \"Demonstrated ownership of end-to-end automation projects\",\n      \"reward_rating\": \"High\"\n    }\n  ],\n  \"overall_fit_rating\": 7,\n  \"justification\": \"Candidate meets most must-have requirements with strong evidenced project work, but lacks direct experience in one required tool, which slightly caps the score.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        496
+      ],
+      "id": "6c6ba9ff-eec0-46c6-bcdb-6de03f49fd2c",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json['e mail'] }}",
+        "subject": "thank you for applying !",
+        "message": "=Hi {{ $json.output.candidate_name }}\n\nThank you for applying for the  {{ $json.output.role_evaluated_for }}position. We've received your application and it's currently being reviewed.\n\nWe'll get back to you shortly with an update on next steps.\n\nThanks again for your interest.\n\nBest regards,\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        272
+      ],
+      "id": "354b5f6c-e5ae-4bfc-8812-45a0179f64ea",
+      "name": "Send a message",
+      "webhookId": "c7e88c8e-58a4-4a67-874d-9981ab20c0ae",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "Zmvd5xldHpFqBerf",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "resume rating",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "Candidate Name",
+              "fieldValue": "={{ $('AI Agent').item.json.output.candidate_name }}"
+            },
+            {
+              "fieldId": "Role Evaluated For",
+              "fieldValue": "={{ $('AI Agent').item.json.output.role_evaluated_for }}"
+            },
+            {
+              "fieldId": "Strengths",
+              "fieldValue": "={{ $('AI Agent').item.json.output.strengths }}"
+            },
+            {
+              "fieldId": "Weaknesses",
+              "fieldValue": "={{ $('AI Agent').item.json.output.weaknesses }}"
+            },
+            {
+              "fieldId": "Risk Factors",
+              "fieldValue": "={{ $('AI Agent').item.json.output.risk_factors }}"
+            },
+            {
+              "fieldId": "Reward Factors",
+              "fieldValue": "={{ $('AI Agent').item.json.output.reward_factors }}"
+            },
+            {
+              "fieldId": "Overall Fit Rating",
+              "fieldValue": "={{ $('AI Agent').item.json.output.overall_fit_rating }}"
+            },
+            {
+              "fieldId": "Justification",
+              "fieldValue": "={{ $('AI Agent').item.json.output.justification }}"
+            },
+            {
+              "fieldId": "phone no",
+              "fieldValue": "={{ $('On form submission').item.json['enter phone number'] }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        928,
+        272
+      ],
+      "id": "a71fb9ab-d31c-4ab4-a3d6-c4daa42ee205",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "AejFWn4SZqPstcDe",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "inital job ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "inital job ": {
+      "main": [
+        [
+          {
+            "node": "Extract text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract text": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "063d2c4b-dc97-4c30-80b9-ee8af547cb4e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fdd9ebd8328090bdff67baf679ed13dbefe9c4d5c070e4a834b2e7a195dbebeb"
+  },
+  "nodeGroups": [],
+  "id": "dlWy3fpN44lyUB5n",
+  "tags": []
+}
